@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Sookbak-design-analysis
-description: 다방(dabangapp.com)의 매물 카드·필터 칩·가격 표기·회색 위계를 가져오고, 화면 구조는 당근마켓처럼 앱을 열면 바로 매물 목록이 나오는 피드형으로 바꾼 숙명여대 학생 전용 자취방·하숙 앱 디자인 시스템. 흰 캔버스, 회색 1px 헤어라인, Pretendard 한 서체, 18px 굵은 가격, 그리고 숙명 Royal Light Blue(#0072CE)와 하늘색 틴트로만 만든 파랑·하늘 팔레트(주황·노랑 없음). 찜 아이콘은 하트 대신 눈송이 결정. 그림자는 화면 위에 떠 있는 요소(글쓰기 버튼, 하단 바, 바텀시트)에만 쓴다.
+description: 다방(dabangapp.com)의 매물 카드·필터 칩·가격 표기·회색 위계를 가져오고, 화면 구조는 당근마켓처럼 들어오면 바로 매물 목록이 나오는 피드형으로 바꾼 숙명여대 학생 전용 자취방·하숙 앱 디자인 시스템. 흰 캔버스, 회색 1px 헤어라인, Pretendard 한 서체, 18px 굵은 가격, 그리고 숙명 Royal Light Blue(#0072CE)와 하늘색 틴트로만 만든 파랑·하늘 팔레트(주황·노랑 없음). 찜 아이콘은 하트 대신 눈송이 결정. 그림자는 화면 위에 떠 있는 요소(글쓰기 버튼, 하단 바, 바텀시트)에만 쓴다. 웹으로 먼저 출시하며 휴대폰 브라우저를 기준으로 그리고 데스크톱 브라우저도 정식 지원한다.
 
 colors:
   primary: "#0072CE"
@@ -14,7 +14,7 @@ colors:
   primary-tint: "#E8F4FD"
   primary-tint-strong: "#CDE7FB"
   sky: "#8FCBF5"
-  focus-ring: "#A9D4F5"
+  focus-ring: "#0072CE"
   surface-selected: "#E8F4FD"
   ink: "#222222"
   ink-sub: "#434343"
@@ -25,6 +25,7 @@ colors:
   hairline: "#DFDFDF"
   divider-soft: "#EDEDED"
   disabled-border: "#CCCCCC"
+  border-input: "#8A8A8A"
   canvas: "#FFFFFF"
   surface-soft: "#F5F5F5"
   surface-pearl: "#FAFAFA"
@@ -36,7 +37,7 @@ colors:
   status-reserved: "#157A4A"
   status-done: "#656565"
   success: "#1A9E5C"
-  danger: "#E5484D"
+  danger: "#C9353A"
   dim: "rgba(0, 0, 0, 0.4)"
   on-primary: "#FFFFFF"
   on-dark: "#FFFFFF"
@@ -137,6 +138,12 @@ components:
     typography: "{typography.body-lg-strong}"
     height: 56px
     padding: 0 16px
+  desktop-header:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-strong}"
+    height: 64px
+    padding: 0 24px
   sell-want-toggle:
     backgroundColor: "{colors.surface-soft}"
     textColor: "{colors.body}"
@@ -204,7 +211,7 @@ components:
     padding: 16px
   listing-card-done:
     backgroundColor: "{colors.canvas}"
-    textColor: "{colors.placeholder}"
+    textColor: "{colors.body-muted}"
     rounded: "{rounded.none}"
   wanted-card:
     backgroundColor: "{colors.canvas}"
@@ -298,7 +305,7 @@ components:
     rounded: "{rounded.pill}"
   bottom-tab-bar:
     backgroundColor: "{colors.canvas}"
-    textColor: "{colors.placeholder}"
+    textColor: "{colors.body-muted}"
     typography: "{typography.micro}"
     height: 56px
   bottom-tab-item-active:
@@ -349,6 +356,13 @@ components:
     typography: "{typography.body-lg-strong}"
     height: 72px
     padding: 12px 16px
+  detail-side-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.price-lg}"
+    rounded: "{rounded.lg}"
+    padding: 20px
+    width: 320px
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -410,6 +424,19 @@ components:
     typography: "{typography.page-title}"
     rounded: "{rounded.sheet} {rounded.sheet} 0 0"
     padding: 20px
+  modal:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.page-title}"
+    rounded: "{rounded.sheet}"
+    padding: 24px
+    width: 480px
+  filter-panel:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    padding: 0 24px 0 0
+    width: 280px
   text-input:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
@@ -456,7 +483,7 @@ components:
 
 ## Overview
 
-다방 웹은 지도와 400px 리스트를 나란히 놓는 **지도 중심** 구조입니다. 숙박숙박은 PRD에 따라 이 구조를 쓰지 않고, **당근마켓처럼 앱을 열면 바로 매물 카드 목록이 나오는 피드형**으로 갑니다. 학생끼리 올리는 단기임대·하숙·쉐어하우스는 매물 수가 적고 대부분 학교 근처에 몰려 있어, 지도를 훑는 것보다 최신 글을 위에서부터 보는 쪽이 빠르기 때문입니다. 지도는 매물 상세에서 대략적 위치를 확인하는 용도로만 씁니다.
+다방 웹은 지도와 400px 리스트를 나란히 놓는 **지도 중심** 구조입니다. 숙박숙박은 PRD에 따라 이 구조를 쓰지 않고, **당근마켓처럼 들어오면 바로 매물 카드 목록이 나오는 피드형**으로 갑니다. 학생끼리 올리는 단기임대·하숙·쉐어하우스는 매물 수가 적고 대부분 학교 근처에 몰려 있어, 지도를 훑는 것보다 최신 글을 위에서부터 보는 쪽이 빠르기 때문입니다. 지도는 매물 상세에서 대략적 위치를 확인하는 용도로만 씁니다.
 
 다방에서 가져오는 것은 **매물 카드의 정보 구성과 시각 언어**입니다. 가격만 18px 굵게, 나머지 정보는 14px 보통 굵기로 회색 단계만 바꿔 위계를 만들고, 흰 캔버스와 1px 회색 헤어라인으로 면을 나누며, 파랑은 "선택됨"과 "누를 수 있음"에만 씁니다. 화면 구조(상단 바, 분류 탭, 필터 칩 줄, 카드 피드, 떠 있는 글쓰기 버튼, 하단 탭 바)는 당근마켓 방식을 따릅니다.
 
@@ -464,7 +491,7 @@ components:
 
 **Key Characteristics:**
 - 피드가 첫 화면입니다. 한 줄에 카드 하나, 무한 스크롤. 상단 바에서 `판매`(방 내놓기)와 `구함`(방 찾기) 목록을 바꿉니다.
-- iOS·Android 모바일 앱을 기준으로 설계합니다.
+- **웹으로 먼저 출시합니다**(2026-12-07). 앱 스토어 출시는 비용 때문에 하지 않습니다. 휴대폰 브라우저(360px)를 기준으로 그리고, 데스크톱 브라우저에서도 같은 기능을 넓은 화면에 맞게 씁니다(Responsive Behavior).
 - 하나의 블루(`{colors.primary}` — #0072CE)가 선택된 분류 탭, 적용된 필터, 주요 버튼, 글쓰기 버튼을 모두 담당하고, 배경은 하늘색 틴트(`{colors.primary-tint}` — #E8F4FD)로 부드럽게 받칩니다.
 - 색은 파랑·하늘 계열만 씁니다. 주황·노랑 강조색은 없습니다.
 - 찜은 하트가 아니라 눈송이 결정 아이콘(`{component.snowflake-toggle}`)입니다.
@@ -472,7 +499,7 @@ components:
 - 카드 안 위계는 회색 단계로: 가격 #222 → 정보 #656565 → 메타 #757575.
 - 거래 상태(`예약중`·`거래완료`)는 가격 앞 작은 배지로, 거래가능은 배지 없음.
 - 그림자는 화면 위에 떠 있는 요소(글쓰기 버튼, 하단 고정 바, 바텀시트)에만 씁니다.
-- 인증이 필요한 버튼은 숨기지 않고 보여 준 뒤, 누르면 이유와 다음 단계를 안내합니다.
+- 인증이 필요한 버튼은 숨기지 않고 보여 준 뒤, 누르면 이유와 다음 단계를 안내합니다. 인증을 마치면 누르려던 화면으로 돌아갑니다.
 
 ## Colors
 
@@ -482,14 +509,14 @@ components:
 
 ### Brand & Accent
 - **Sookmyung Royal Light Blue** (`{colors.primary}` — #0072CE): 숙명여대 공식 색이자 앱의 메인 색. 다방의 `#326CF9`가 하던 일을 모두 맡습니다. 주요 버튼(`채팅하기`, `완료`, `적용하기`), 글쓰기 버튼, 선택된 분류 탭의 글자와 밑줄, 슬라이더 트랙, 내 채팅 말풍선, 안 읽은 수 배지. 남색보다 밝아 화면이 가볍고 귀엽게 보입니다. 흰 배경·흰 글자 대비 4.89:1(AA).
-- **Primary Hover** (`{colors.primary-hover}` — #0063B8): 데스크톱 호버. 앱 전용 값입니다.
+- **Primary Hover** (`{colors.primary-hover}` — #0063B8): 데스크톱 브라우저에서 주요 버튼 호버. 앱 전용 값입니다.
 - **Sookmyung Royal Blue** (`{colors.primary-pressed}`, `{colors.primary-deep}` — #003087): 숙명여대 공식 메인 색. 눌림 상태, 로고 워드마크, 상세 미니 지도의 캠퍼스 마커, "가격 인하" 태그 글자. 다방이 `#0C1A53`을 쓰는 자리입니다.
 - **Primary Ink** (`{colors.primary-ink}` — #005BB0): 하늘색 틴트 배경 위의 글자 전용(적용된 필터 칩, "내 관심 조건" 칩, "숙대생 인증" 태그, 잠긴 버튼). `#0072CE`는 틴트 위에서 4.37:1이라 한 단계 진한 파랑을 씁니다(6.02:1).
 - **Accent** (`{colors.accent}` — #0072CE): 텍스트 링크, 카드의 위치 줄("청파동 · 도서관 후문 근처"). 메인 색과 같은 값입니다.
 - **Sky Tint** (`{colors.primary-tint}` — #E8F4FD): 적용된 필터 칩, "숙대생 인증" 태그, 잠긴 버튼, 선택된 행의 배경. 다방의 `#EEF8FF` 자리.
 - **Sky Tint Strong** (`{colors.primary-tint-strong}` — #CDE7FB): "가격 인하" 태그 배경, 진한 틴트가 필요할 때.
 - **Sky** (`{colors.sky}` — #8FCBF5): 일러스트, 빈 화면 그림, 눈송이 장식. 대비가 낮아 글자·아이콘 단독으로는 쓰지 않습니다.
-- **Focus Ring** (`{colors.focus-ring}` — #A9D4F5): 키보드 포커스 외곽선 전용.
+- **Focus Ring** (`{colors.focus-ring}` — #0072CE): 키보드 포커스 외곽선 전용. 포커스 표시는 배경과 3:1 이상이어야 해서 메인 파랑과 같은 값을 씁니다(4.89:1). 이전 값 #A9D4F5는 1.56:1로 거의 보이지 않았습니다.
 
 ### Surface
 - **Canvas** (`{colors.canvas}` — #FFFFFF): 상단 바, 피드, 카드, 상세, 하단 탭 바 등 거의 모든 면.
@@ -501,22 +528,23 @@ components:
 - **Ink** (`{colors.ink}` — #222222): 가격, 제목, 필터 칩 글자, 상세 정보 값.
 - **Ink Sub** (`{colors.ink-sub}` — #434343): 강조가 필요한 보조 텍스트.
 - **Body** (`{colors.body}` — #656565): 카드의 분류·방 종류, 층·면적·관리비, 옵션 태그 글자, 선택 안 된 분류 탭.
-- **Body Muted** (`{colors.body-muted}` — #757575): 카드 맨 아래 메타 줄("2시간 전 · 채팅 3 · 찜 12"), 입주 가능일. 다방은 `#979797`을 쓰지만 흰 배경 대비 2.86:1로 AA에 못 미쳐 한 단계 진하게 바꿨습니다(4.61:1).
-- **Placeholder** (`{colors.placeholder}` — #979797): 입력창 placeholder, `거래완료` 카드의 글자, 선택 안 된 하단 탭 아이콘. 본문 텍스트로는 쓰지 않습니다.
+- **Body Muted** (`{colors.body-muted}` — #757575): 카드 맨 아래 메타 줄("2시간 전 · 채팅 3 · 찜 12"), 입주 가능일, `거래완료` 카드의 글자, 선택 안 된 하단 탭, 입력창 placeholder. 다방은 `#979797`을 쓰지만 흰 배경 대비 2.86:1로 AA에 못 미쳐 한 단계 진하게 바꿨습니다(4.61:1).
+- **Placeholder** (`{colors.placeholder}` — #979797): 비활성 버튼 글자, 슬라이더 눈금처럼 읽지 않아도 되는 글자. 흰 바탕 2.92:1이라 읽어야 하는 글자(카드 글자, 탭 라벨, 입력창 placeholder)에는 쓰지 않습니다.
 
 ### Hairlines & Borders
-- **Hairline** (`{colors.hairline}` — #DFDFDF): 필터 칩, 아웃라인 버튼, 입력창, 슬라이더 손잡이의 1px 테두리.
+- **Hairline** (`{colors.hairline}` — #DFDFDF): 필터 칩, 아웃라인 버튼, 슬라이더 손잡이의 1px 테두리. 글자가 있어 테두리 없이도 알아볼 수 있는 요소에만 씁니다.
+- **Input Border** (`{colors.border-input}` — #8A8A8A): 입력창·체크박스·라디오의 1px 테두리. 입력칸은 테두리로 모양을 알아봐야 하므로 배경과 3:1 이상(3.45:1)인 회색을 씁니다.
 - **Divider Soft** (`{colors.divider-soft}` — #EDEDED): 카드 사이 구분선, 상단 바·분류 탭 아래 구분선, 하단 탭 바 위 구분선.
 - **Disabled Border** (`{colors.disabled-border}` — #CCCCCC): 비활성 컨트롤.
 
 ### Status & Tags
 - **예약중** (`{colors.status-reserved}` — #157A4A): 흰 글자 배지(5.36:1). 성공 색 `#1A9E5C`는 흰 글자 대비가 3.4:1이라 배지에는 한 단계 진한 초록을 씁니다.
-- **거래완료** (`{colors.status-done}` — #656565): 흰 글자 배지. 카드 전체 글자도 `{colors.placeholder}`로 흐려집니다. 구함 글의 `구함완료`도 같은 색입니다.
+- **거래완료** (`{colors.status-done}` — #656565): 흰 글자 배지. 카드 전체 글자는 `{colors.body-muted}`로 흐려지고 썸네일은 50% 불투명입니다. 구함 글의 `구함완료`도 같은 색입니다.
 - **구하는 중** (`{colors.primary}` — #0072CE): 구함 글 카드의 흰 글자 배지(4.89:1).
 - **가격 인하** (`{colors.primary-tint-strong}` #CDE7FB + `{colors.primary-deep}` #003087): "가격 인하" 태그(9.26:1).
 - **Snowflake** (`{colors.snowflake}` — #2B8FE6): 찜한 눈송이 아이콘을 채우는 하늘빛 파랑. 흰 배경 대비 3.4:1로 아이콘 기준(3:1)을 넘습니다. 글자색으로는 쓰지 않습니다.
 - **Women Only** (`{colors.women-tint}` #EEF0FF + `{colors.women-ink}` #3D4FC4): "여성전용" 태그. 파랑 계열 안에서 인증 태그와 구분되도록 보랏빛이 살짝 도는 파랑을 씁니다(5.96:1).
-- **Success / Danger** (`{colors.success}` #1A9E5C, `{colors.danger}` #E5484D): 인증 완료 체크, 입력 오류, 신고.
+- **Success / Danger** (`{colors.success}` #1A9E5C, `{colors.danger}` #C9353A): 인증 완료 체크, 입력 오류, 신고. 오류 문구는 12px 글자라 4.5:1이 필요해 빨강을 #E5484D(3.91:1)에서 #C9353A(5.18:1)로 진하게 바꿨습니다. `{colors.success}`는 아이콘에만 씁니다(글자 금지).
 
 ### Brand Gradient
 **그라데이션은 쓰지 않습니다.** 다방도 UI에는 그라데이션 토큰이 없습니다. 다방 "플러스" 태그의 보라색(`#3E26FD`)이나 "새단장" 배지의 핑크(`#FF3478`) 같은 두 번째 강조색도 들이지 않고, 그 자리는 하늘색 틴트로 대신합니다. 숙명여대 공식 보조색인 Royal Yellow(`#FFB500`)와 Royal Orange(`#FF7D01`)도 파랑과 어울림이 맞지 않아 쓰지 않습니다.
@@ -549,11 +577,11 @@ components:
 - **가격이 제일 크고 제일 굵다.** 피드에서 18px/700은 가격만 씁니다. 다른 정보는 모두 14px 이하입니다.
 - **굵기는 400과 700 두 단계만.** 다방 전체에서 500·600은 나오지 않습니다.
 - **자간은 거의 0.** 음수 자간은 28px 헤드라인에만 줍니다.
-- **줄높이는 픽셀로 고정.** 다방처럼 12→20px, 14→24px, 16→26px, 18→30px, 20→32px, 24→38px. 위 표의 배수는 이 값을 나눈 것입니다.
+- **줄높이는 배수로.** 기본 글자 크기에서 다방처럼 12→20px, 14→24px, 16→26px, 18→30px, 20→32px, 24→38px가 되도록 위 표의 배수를 씁니다. 코드에서는 글자 크기를 `rem`, 줄높이를 배수로 적어 브라우저에서 글자를 200%까지 키워도 줄이 겹치지 않게 합니다(px 고정 금지).
 - **회색 단계가 위계다.** #222(값) → #656565(정보) → #757575(메타) → #979797(비활성). 크기를 바꾸기 전에 색 단계부터 바꿉니다.
 
 ### Note on Font Substitutes
-Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어 씁니다. 로딩 전에는 `-apple-system`(iOS·macOS의 Apple SD Gothic Neo)과 `system-ui`(Android의 Noto Sans KR)로 대체되며, 두 서체 모두 글자 폭이 약간 넓어 카드 설명의 말줄임이 조금 일찍 생길 수 있습니다.
+Pretendard는 무료 오픈 폰트이므로 웹 폰트로 Pretendard Variable을 불러 씁니다(한글 글자 범위별로 나눈 dynamic subset, `font-display: swap`). 로딩 전에는 `-apple-system`(iOS·macOS의 Apple SD Gothic Neo)과 `system-ui`(Android의 Noto Sans KR, Windows의 맑은 고딕)로 대체되며, 두 서체 모두 글자 폭이 약간 넓어 카드 설명의 말줄임이 조금 일찍 생길 수 있습니다.
 
 ## Layout
 
@@ -566,9 +594,9 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 - **상세 섹션 사이:** 24px, 섹션 사이 8px 회색 띠(`{colors.surface-soft}`)로 구분.
 
 ### Grid & Container
-- **한 열 피드.** 휴대폰·태블릿 모두 카드는 한 줄에 하나입니다. 태블릿에서는 콘텐츠 폭을 최대 720px로 잡고 가운데 정렬합니다.
+- **한 열 피드.** 휴대폰·태블릿 모두 카드는 한 줄에 하나입니다. 태블릿에서는 콘텐츠 폭을 최대 720px로 잡고 가운데 정렬합니다. 데스크톱 배치는 Responsive Behavior를 따릅니다.
 - **홈 구조 (위 → 아래):** 상단 바 56px → 분류 탭 44px → 필터 칩 줄 52px → 정렬 줄 40px → 카드 피드 → 하단 탭 바 56px. 상단 바·분류 탭·필터 칩은 스크롤 시 위에 붙어 있습니다(sticky).
-- **떠 있는 글쓰기 버튼:** 오른쪽 아래, 하단 탭 바 위 16px, 오른쪽 16px.
+- **떠 있는 글쓰기 버튼:** 오른쪽 아래, 하단 탭 바 위 16px, 오른쪽 16px. 피드 맨 아래에 80px 여백을 두어 마지막 카드가 버튼에 가리지 않게 합니다.
 
 ```
 홈 (375px 기준)
@@ -612,7 +640,7 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 | Knob | `rgba(0, 0, 0, 0.16) 0 1px 4px 0` | 범위 슬라이더 손잡이 (다방 실측값) |
 | Floating button | `rgba(0, 0, 0, 0.2) 0 2px 4px 0` | 떠 있는 `+ 글쓰기` 버튼 (다방 모바일 플로팅 버튼 실측값) |
 | Bottom bar | `rgba(0, 0, 0, 0.06) 0 -2px 4px 0` | 상세 하단 고정 바 |
-| Sheet | `{colors.dim}` 전체 덮기 + 시트 | 필터 바텀시트, 가입 안내 시트, 인증 안내 시트, 정렬 시트, 글쓰기 종류 선택 시트 |
+| Sheet | `{colors.dim}` 전체 덮기 + 시트 | 필터 바텀시트, 가입 안내 시트, 인증 안내 시트, 정렬 시트, 글쓰기 종류 선택 시트 (데스크톱은 같은 내용을 `{component.modal}`로) |
 
 **그림자 원칙.** 그림자는 "콘텐츠 위에 떠 있다"는 뜻으로만 씁니다. 카드·상단 바·탭처럼 화면에 붙어 있는 요소는 구분선이나 배경색으로만 구분합니다.
 
@@ -653,7 +681,9 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 
 **`sell-want-toggle`** — `판매` / `구함` 목록 전환. 높이 36px pill, `{colors.surface-soft}` 바탕 안에 두 칸. 선택된 칸은 `{component.sell-want-toggle-selected}` — 흰 배경 + `{colors.primary}` 700 글자. 분류 탭과 적용한 필터는 전환해도 그대로 유지됩니다. 비회원도 쓸 수 있습니다.
 
-**`bottom-tab-bar`** — 높이 56px + safe area, 위 1px `{colors.divider-soft}`. 탭 네 개: 홈 · 찜 · 채팅 · 마이. 아이콘 24px 위 + 라벨 `{typography.micro}`. 선택 안 된 탭은 `{colors.placeholder}`, 선택된 탭은 `{component.bottom-tab-item-active}` — `{colors.ink}`에 채워진 아이콘. 찜 탭 아이콘은 눈송이 결정 모양입니다. 채팅 탭 아이콘 오른쪽 위에 `{component.unread-badge}`(높이 16px, `{colors.primary}` 배경, 흰 숫자).
+**`bottom-tab-bar`** — 휴대폰·태블릿 전용. 높이 56px + safe area, 위 1px `{colors.divider-soft}`. 탭 네 개: 홈 · 찜 · 채팅 · 마이. 아이콘 24px 위 + 라벨 `{typography.micro}`. 선택 안 된 탭은 `{colors.body-muted}`, 선택된 탭은 `{component.bottom-tab-item-active}` — `{colors.ink}`에 채워진 아이콘. 찜 탭 아이콘은 눈송이 결정 모양입니다. 채팅 탭 아이콘 오른쪽 위에 `{component.unread-badge}`(높이 16px, `{colors.primary}` 배경, 흰 숫자).
+
+**`desktop-header`** — 1024px 이상에서 하단 탭 바와 `app-bar`를 대신하는 상단 헤더. 높이 64px, 아래 1px `{colors.divider-soft}`, 콘텐츠 폭 최대 1080px 가운데. 왼쪽 로고 + `{component.sell-want-toggle}`, 가운데 검색 입력칸(아이콘만이 아닌 입력칸, 폭 360px), 오른쪽 메뉴 홈 · 찜 · 채팅(`{component.unread-badge}`) · 알림 · 마이(`{typography.body-strong}`, 현재 메뉴는 `{colors.primary}`) + `{component.button-primary}` "+ 글쓰기"(높이 40px). 스크롤해도 위에 붙어 있습니다.
 
 ### Category & Filters
 
@@ -675,16 +705,20 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 - 맨 앞에 `{component.filter-reset-button}` — 36px 원, 새로고침 아이콘. 적용된 필터가 있을 때만 보임.
 - 칩 순서: (내 관심 조건) · 가격 · 숙대 기준 위치 · 동네 · 입주 가능일 · 여성전용 · 거래가능만.
 - 비회원이 칩을 누르면 필터 대신 `{component.signup-gate-sheet}`가 열립니다.
+- 데스크톱에서는 칩 줄 대신 `{component.filter-panel}`을 쓰고, 피드 위에는 적용한 값만 `{component.filter-chip-applied}`로 보여 줍니다.
 
 **`interest-chip`** — 관심 매물 알림 조건(PRD 7.9a)을 저장한 회원에게만 필터 칩 줄 맨 앞(초기화 버튼 다음)에 보이는 "내 관심 조건" 칩. `{colors.primary-tint}` 배경, `{colors.primary-ink}` 700 글자, 앞에 작은 종 아이콘. 누르면 저장한 조건이 한 번에 필터로 적용되고 `{component.filter-chip-applied}` 모양으로 바뀝니다.
 
-**필터 바텀시트** — `{component.bottom-sheet}` 안에 PRD 7.8의 필터를 위에서 아래로 나열. 섹션 제목 `{typography.body-lg-strong}`, 섹션 사이 24px.
-- 거래 방식·기간(단기숙박 / 단기임대 / 장기): `{component.segmented-control}`(높이 44px, `{colors.surface-soft}` 바탕, 선택 칸 `{component.segmented-control-selected}` 흰 배경 + `{colors.primary}` 글자).
-- 보증금·월세·전세금: 범위 슬라이더. 트랙 4px, 선택 구간 `{component.range-slider-track-active}`, 손잡이 `{component.range-slider-knob}` 24px. 위에 현재 값 "0 ~ 50만" `{typography.body-strong}`, 아래 눈금 `{typography.caption}` `{colors.placeholder}`.
+**필터 바텀시트** — `{component.bottom-sheet}` 안에 PRD 7.8의 필터를 위에서 아래로 나열. 섹션 제목 `{typography.body-lg-strong}`, 섹션 사이 24px. 오른쪽 위 `닫기`는 바꾼 값을 버리고, 적용은 아래 "매물 N개 보기"로만 합니다.
+- 분류는 시트에서 다시 고르지 않고 분류 탭(`{component.category-tab}`)만 씁니다. 탭과 시트가 서로 다른 분류를 가리키지 않게 하기 위해서입니다. 원룸 구조(오픈형·분리형·복층)는 `원룸` 탭에서만, 기간(단기숙박 / 단기임대 / 장기)은 `전체` 탭에서만 보입니다.
+- 거래 방식(월세 / 전세): 여러 개 고르는 `{component.filter-chip}`(안 고르면 전체). 전세를 고르면 전세금 범위, 월세를 고르면 보증금·월세 범위가 보입니다.
+- 보증금·월세·전세금: 숫자 입력칸 두 개(최소 ~ 최대, 단위 "만원") + 범위 슬라이더. 트랙 4px, 선택 구간 `{component.range-slider-track-active}`, 손잡이 `{component.range-slider-knob}` 24px(←·→ 키로 움직임). 아래 눈금 `{typography.caption}` `{colors.placeholder}`.
 - "관리비 포함해서 비교" 토글.
-- 분류·숙대 기준 위치(1캠 정문 / 1캠 후문 / 도서관 후문 / 2캠 / 숙대입구역 / 효창공원앞역 / 남영역)·동네(청파동 / 효창동 / 남영동 / 용산동 / 기타): 여러 개 고르는 `{component.filter-chip}`.
+- 숙대 기준 위치(1캠 정문 / 1캠 후문 / 도서관 후문 / 2캠 / 숙대입구역 / 효창공원앞역 / 남영역)·동네(청파동 / 효창동 / 남영동 / 용산동 / 기타): 여러 개 고르는 `{component.filter-chip}`.
 - 조건(여성전용·반려동물·엘리베이터·주차·풀옵션): 여러 개 고르는 `{component.filter-chip}`.
 - 하단 고정: `{component.button-outline}`(초기화) + `{component.button-primary}`("매물 128개 보기").
+
+**`filter-panel`** — 1024px 이상 홈 왼쪽에 항상 펼쳐 둔 필터. 폭 280px, 헤더 아래 sticky, 내용은 필터 바텀시트와 같고 값을 바꾸면 0.3초 뒤 목록에 바로 적용됩니다("N개 보기" 버튼 없음). 맨 위 "필터" + `{component.text-link}` "초기화", 맨 아래 "이 조건으로 알림 받기".
 
 **`sort-selector`** — 필터 칩 아래 줄 오른쪽. "최신순 ⌄" `{typography.body}` `{colors.body}`. 왼쪽에는 "매물 128개". 정렬: 최신순 · 낮은 가격순 · 찜 많은순. 도보 시간을 계산하지 않으므로 거리순 정렬은 없습니다.
 
@@ -699,17 +733,18 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 6. 태그 줄 — `{component.tag-verified}`, `{component.tag-women-only}`, `{component.tag-price-drop}` (최대 3개)
 7. 메타 줄 `{typography.caption}` `{colors.body-muted}` — "2시간 전 · 채팅 3 · 찜 12"
 
-- 거래완료: `{component.listing-card-done}` — 모든 글자 `{colors.placeholder}`, 썸네일 50% 불투명. 기본 정렬에서 목록 아래로 내려갑니다.
+- 거래완료: `{component.listing-card-done}` — 모든 글자 `{colors.body-muted}`, 썸네일 50% 불투명. 기본 정렬에서 목록 아래로 내려갑니다.
+- 데스크톱 호버: 카드 배경 `{colors.surface-pearl}`, 포인터 커서.
 - 카드 전체가 상세로 가는 링크, 눈송이 찜 아이콘만 따로 눌림. 비회원이 카드나 찜 아이콘을 누르면 상세 대신 `{component.signup-gate-sheet}`가 열립니다.
 
-**`wanted-card`** — 구함 목록의 한 행. 사진이 없는 글이 많으므로 썸네일 없이 텍스트만, 패딩 16px, 아래 1px `{colors.divider-soft}`. 글쓴이가 사진을 올렸으면 오른쪽에 64px 썸네일.
+**`wanted-card`** — 구함 목록의 한 행. 사진이 없는 글이 많으므로 썸네일 없이 텍스트만, 패딩 16px, 아래 1px `{colors.divider-soft}`. 글쓴이가 사진을 올렸으면 오른쪽에 64px 썸네일. 오른쪽 위에 흰 바탕용 `{component.snowflake-toggle}`(썸네일이 있으면 썸네일 위)을 두어 구함 글도 찜할 수 있습니다.
 1. 상태 배지 + 제목 `{typography.body-lg-strong}` `{colors.ink}` — `{component.status-badge-wanted}` "구하는 중" 또는 `{component.status-badge-wanted-done}` "구함완료"
 2. 원하는 분류·희망 위치 `{typography.body}` `{colors.body}` — "원룸 · 투룸 · 청파동 · 1캠 후문"
 3. 예산 `{typography.body-strong}` `{colors.ink}` — "보증금 500 이하 · 월 60 이하"
 4. 입주 희망일·기간 `{typography.body}` `{colors.body-muted}` — "3월 1일부터 · 1년"
 5. 메타 줄 `{typography.caption}` `{colors.body-muted}` — "2시간 전 · 채팅 1 · 찜 4"
 
-`구함완료` 카드는 `{component.listing-card-done}`처럼 글자를 `{colors.placeholder}`로 흐립니다.
+`구함완료` 카드는 `{component.listing-card-done}`처럼 글자를 `{colors.body-muted}`로 흐립니다.
 
 **가격 표기 규칙** (PRD 8.3과 동일, 단위 만원)
 
@@ -736,19 +771,19 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 
 **`snowflake-toggle`** — 찜 아이콘. 하트 대신 **눈송이 결정** 모양입니다.
 - 모양: 가지 6개짜리 눈 결정. 각 가지 끝에 작은 V자 곁가지 한 쌍, 가운데는 작은 육각형. 24 × 24px 캔버스, 선 굵기 1.75px, 선 끝은 둥글게(`stroke-linecap: round`). 선이 둥글고 가지가 짧아 날카롭지 않고 동글동글하게 보이도록 그립니다.
-- 기본: 사진 위에서는 흰 선 + `rgba(0, 0, 0, 0.24) 0 1px 2px` 그림자, 흰 배경 위(상세 하단 바, 찜 목록)에서는 `{colors.body}` 선.
+- 기본: 사진 위에서는 흰 선 + `rgba(0, 0, 0, 0.24) 0 1px 2px` 그림자, 흰 배경 위(상세 하단 바·오른쪽 카드, 구함 카드)에서는 `{colors.body}` 선.
 - 찜함: `{component.snowflake-toggle-active}` — 가운데 육각형과 가지 사이를 `{colors.snowflake}`로 채우고 흰 1px 테두리. 누를 때 크기 1 → 1.2 → 1로 0.2초 튀어 오릅니다.
-- 터치 영역 44 × 44px. 스크린 리더 이름은 "찜하기" / "찜 해제".
+- 터치 영역 44 × 44px. 스크린 리더 이름은 "찜하기" / "찜 해제". `prefers-reduced-motion`이면 튀어 오름 생략.
 - 숙명여대 공식 심볼마크도 눈 결정을 바탕으로 하지만, 학교 UI 가이드상 심볼 무단 사용·변형이 금지되므로 **학교 심볼을 따라 그리지 않고** 앱 전용으로 새로 그린 단순한 결정 모양을 씁니다.
 
-**`fab-write`** — 오른쪽 아래 떠 있는 `+ 글쓰기`. 높이 52px, `{rounded.pill}`, `{colors.primary}` 배경, 흰 `{typography.body-lg-strong}`, 패딩 0 × 20px, Floating button 그림자. 피드를 아래로 스크롤하면 "+" 아이콘만 남는 52px 원으로 줄어듭니다.
+**`fab-write`** — 휴대폰·태블릿 오른쪽 아래 떠 있는 `+ 글쓰기`(데스크톱은 `{component.desktop-header}`의 버튼). 높이 52px, `{rounded.pill}`, `{colors.primary}` 배경, 흰 `{typography.body-lg-strong}`, 패딩 0 × 20px, Floating button 그림자. 피드를 아래로 스크롤하면 "+" 아이콘만 남는 52px 원으로 줄어듭니다.
 - 누르면 `{component.bottom-sheet}`에서 `판매`("방을 내놓아요") / `구함`("방을 찾고 있어요") 중 고릅니다.
 - 학생증 미인증: `{component.fab-write-locked}` — 모양은 같고 "+" 앞에 작은 자물쇠 아이콘. 누르면 `{component.verify-gate-sheet}`. 비회원이 누르면 `{component.signup-gate-sheet}`.
 
 ### Listing Detail
 
 화면 구성(PRD 7.5, 위 → 아래). 이메일 인증 회원부터 볼 수 있습니다.
-1. 사진 캐러셀 (4:3, 화면 폭, 사진마다 `{component.photo-type-label}`)
+1. 사진 캐러셀 (4:3, 화면 폭, 사진마다 `{component.photo-type-label}`). 스와이프 + 양옆 화살표 버튼(항상 보임, 44px) + ←·→ 키
 2. **`detail-author-row`** — 프로필 사진 40px 원 + 닉네임 `{typography.body-lg-strong}` + `{component.tag-verified}`, 아래 "가입 8개월 · 매물 2개" `{typography.caption}` `{colors.body-muted}`. 실명·학번은 보이지 않습니다.
 3. 제목 `{typography.page-title}`, 분류·올린 시각 `{typography.caption}`
 4. **`detail-price-block`** — `{colors.surface-pearl}` 배경, `{rounded.lg}`, 패딩 16px. 가격 `{typography.price-lg}`, 아래 표: 보증금 · 월세(또는 전세금) · 관리비 · 관리비 포함 항목, 마지막 줄 **월 예상 비용**(월세 + 관리비) `{typography.body-strong}` `{colors.primary}`. "가격 협의 가능"이면 `{component.tag-verified}` 모양의 태그 추가.
@@ -764,7 +799,9 @@ Pretendard는 무료 오픈 폰트이므로 앱에 Pretendard Variable을 넣어
 
 **`detail-bottom-bar`** — 화면 아래 고정, 높이 72px + safe area, Bottom bar 그림자. 왼쪽 눈송이 찜 아이콘 + 세로 구분선 + 가격 요약(`{typography.body-lg-strong}`, 아래 줄 관리비 `{typography.caption}`), 오른쪽 `{component.button-primary}` "채팅하기"(폭 140px).
 - 학생증 미인증: 버튼이 `{component.button-primary-locked}` — `{colors.primary-tint}` 배경 + `{colors.primary-ink}` 글자 + 자물쇠 아이콘 "인증하고 채팅하기". 누르면 `{component.verify-gate-sheet}`.
-- 내 매물: 버튼 자리에 `{component.button-outline}` "채팅 3개 보기", 오른쪽 위 메뉴에 수정·상태 변경·삭제.
+- 내 매물: 버튼 자리에 `{component.button-outline}` "채팅 3개 보기"(채팅이 없으면 비활성 "아직 채팅이 없어요"), 오른쪽 위 메뉴에 수정·상태 변경·삭제.
+
+**`detail-side-card`** — 1024px 이상에서 `{component.detail-bottom-bar}`를 대신하는 오른쪽 카드. 폭 320px, 흰 배경, 1px `{colors.hairline}`, `{rounded.lg}`, 패딩 20px, 헤더 아래 24px에 sticky. 가격 `{typography.price-lg}` + 눈송이 찜, 관리비·월 예상 비용 `{typography.body}`, `{component.button-primary}` "채팅하기"(폭 100%, 잠김·내 매물 변형은 하단 바와 같음), 아래 공유·신고 `{component.text-link}`. 왼쪽 본문은 최대 640px.
 
 ### Verification Gate
 
@@ -784,45 +821,51 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 
 **`signup-gate-sheet`** — 비회원이 카드·찜·검색·필터 칩·`+ 글쓰기`를 누르면 올라오는 바텀시트. 모양은 `{component.verify-gate-sheet}`와 같습니다.
 - 제목 `{typography.page-title}` "숙대생만 글을 볼 수 있어요"
-- 설명 `{typography.body}` `{colors.body}` "학교 메일로 인증해 주세요"
-- 하단 `{component.button-primary}` "학교 메일로 가입하기"(폭 100%) + `{component.text-link}` "계속 구경할게요"
+- 설명 `{typography.body}` `{colors.body}` "카카오로 시작하고 학교 메일로 인증해 주세요"
+- 하단 카카오 로그인 버튼 "카카오로 시작하기"(폭 100%, 카카오 디자인 가이드의 노란 버튼) + `{component.text-link}` "계속 구경할게요"
+- 인증 전 회원(카카오 가입만 함)에게는 제목 "학교 메일로 인증하면 글을 볼 수 있어요", 버튼 `{component.button-primary}` "학교 메일 인증하기".
+- 시트를 연 화면(누르려던 카드·공유 링크)을 기억했다가 로그인·인증을 마치면 그 화면으로 돌아갑니다.
 
 **`verify-gate-sheet`** — 잠긴 버튼을 누르면 올라오는 바텀시트. `{rounded.sheet}` 위 모서리, 패딩 24px × 20px.
 - 제목 `{typography.page-title}` "학생증 인증 후 이용할 수 있어요"
 - 설명 `{typography.body}` `{colors.body}` "글쓰기와 채팅은 학생증 인증을 마친 눈송이만 할 수 있어요. 인증은 영업일 24시간 안에 끝나요."
-- 단계 표시 — `{component.verify-step-indicator}` 24px 원 두 개를 선으로 연결: ① 학교 이메일(완료, `{colors.success}` 체크) ② 학생증(현재, `{colors.primary}`)
+- 단계 표시 — `{component.verify-step-indicator}` 24px 원 세 개를 선으로 연결: ① 가입 ② 학교 메일(완료, `{colors.success}` 체크) ③ 학생증(현재, `{colors.primary}`). 가입·인증 화면(S1-b·S2·S3)과 같은 3단계로 맞춥니다.
 - 하단 `{component.button-primary}` "학생증 인증하기"(폭 100%) + `{component.text-link}` "다음에 할게요"
 - 검수 대기 중이면 제목 "학생증 확인 중이에요", 설명 "영업일 24시간 안에 알려드릴게요", 버튼 대신 `{component.verify-status-card}`(접수 시각, 예상 완료 시각).
 
 **`verify-status-card`** — 마이 화면 맨 위의 인증 상태 카드. `{colors.surface-pearl}`, `{rounded.lg}`, 패딩 16px. 상태(정회원 / 검수 중 / 반려됨 / 재인증 필요) + 다음 재인증일("2027년 3월"). 반려됐으면 사유와 "다시 올리기" 버튼.
 
-**인증 화면 (S2·S3)** — 한 화면에 한 가지 일. 위에 `{component.verify-step-indicator}` 단계 표시, `{typography.page-title}` 제목, `{component.text-input}`(학교 이메일·인증번호 6자리) 또는 사진 업로드 상자(점선 1px `{colors.hairline}`, `{rounded.lg}`, 높이 160px), 하단 고정 `{component.button-primary}`. 인증번호 입력은 6칸 분리 입력, 남은 시간 "9:42" `{colors.danger}`.
+**인증 화면 (S2·S3)** — 한 화면에 한 가지 일. 위에 `{component.verify-step-indicator}` 단계 표시, `{typography.page-title}` 제목, `{component.text-input}`(학교 이메일·인증번호 6자리) 또는 사진 업로드 상자(점선 1px `{colors.border-input}`, `{rounded.lg}`, 높이 160px, 데스크톱은 끌어다 놓기도), 하단 고정 `{component.button-primary}`. 인증번호는 6칸처럼 보이는 입력칸 하나(`inputmode="numeric"`, `autocomplete="one-time-code"`)로 만들어 붙여넣기·자동 채우기가 되게 합니다. 남은 시간 "9:42"는 `{colors.body-muted}`, 1분 남으면 `{colors.danger}`.
 
 ### Forms (글쓰기)
 
-**`text-input`** — 높이 48px, `{rounded.md}`, 1px `{colors.hairline}`, 좌우 16px, `{typography.body-lg}`. 포커스 시 테두리 `{colors.primary}`, 오류 시 `{colors.danger}` + 아래 `{typography.caption}` 오류 문구. 숫자 입력(보증금·월세·관리비)은 오른쪽에 단위 "만원" `{colors.body}`.
+**`text-input`** — 높이 48px, `{rounded.md}`, 1px `{colors.border-input}`, 좌우 16px, `{typography.body-lg}`, placeholder `{colors.body-muted}`. 포커스 시 테두리 `{colors.primary}` + `{colors.focus-ring}` 외곽선, 오류 시 `{colors.danger}` 테두리 + 아래 `{typography.caption}` `{colors.danger}` 오류 문구(앞에 ⚠ 아이콘을 붙여 색만으로 알리지 않음). 숫자 입력(보증금·월세·관리비)은 오른쪽에 단위 "만원" `{colors.body}`, `inputmode="numeric"`.
 
-**판매 글쓰기 화면 (S8)** — 당근마켓 글쓰기처럼 한 화면 세로 스크롤. 섹션 순서는 PRD 7.4 표(사진 2~10장 → 분류 → 가격 → 관리비·관리비 포함 항목 → 주소 → 숙대 기준 위치 → 층 → 면적 → 분류별 항목 → 제목 → 일정 → 옵션·건물 → 글쓰기란 → 확인). 각 섹션 제목 `{typography.body-lg-strong}` + 필수 표시 `{colors.primary}` "*".
+**판매 글쓰기 화면 (S8)** — 당근마켓 글쓰기처럼 한 화면 세로 스크롤. 섹션 순서: 사진 2~10장 → 분류 → 분류별 항목 → 가격 → 관리비·관리비 포함 항목 → 주소 → 숙대 기준 위치 → 층 → 면적 → 방·욕실 → 제목 → 일정 → 계약 형태 → 옵션·건물 → 글쓰기란 → 확인. 분류별 항목은 분류를 바꾸면 무엇이 바뀌는지 바로 보이도록 분류 바로 아래에 둡니다(PRD 7.4 항목은 그대로, 순서만 화면 설계서 S8에 맞춤). 각 섹션 제목 `{typography.body-lg-strong}` + 필수 표시 `{colors.primary}` "*".
 - 분류·거래 방식: `{component.segmented-control}`
-- 가격: 거래 방식에 따라 보이는 입력칸이 바뀜(PRD 8.1). 월세면 보증금·월세·관리비, 전세면 전세금·관리비.
-- 옵션·건물·관리비 포함 항목(수도·전기·가스·인터넷·TV·청소·없음): 여러 개 고르는 `{component.filter-chip}`
+- 가격: 거래 방식에 따라 보이는 입력칸이 바뀜(PRD 8.1). 월세면 보증금·월세·관리비, 전세면 전세금·관리비. 입력칸 아래에 목록에 보일 가격을 바로 보여 줍니다: `{typography.caption}` `{colors.body}` "목록에는 '월세 500/45'로 보여요". 단위(만원) 실수를 막기 위해서입니다.
+- 관리비: "관리비 없음" 체크를 켜면 관리비 금액과 포함 항목을 숨깁니다. 포함 항목에는 "없음" 칩을 두지 않습니다(안 고르면 "포함 항목 없음").
+- 옵션·건물·관리비 포함 항목(수도·전기·가스·인터넷·TV·청소): 여러 개 고르는 `{component.filter-chip}`
+- 사진: 끌어서 순서 바꾸기 + 사진마다 메뉴(`대표로 지정`·`빼기`). `{component.photo-type-label}`을 누르면 방 / 화장실 / 기타 중 고르는 작은 메뉴가 열립니다(누를 때마다 돌아가며 바뀌는 방식은 쓰지 않음).
 - 주소: 주소 검색으로 입력, 동네 이름은 자동으로 채워 회색 `{colors.body}`로 보여 줌. 숙대 기준 위치: `{component.bottom-sheet}` 목록에서 하나(1캠 정문 / 1캠 후문 / 도서관 후문 / 2캠 / 숙대입구역 / 효창공원앞역 / 남영역 / 숙대 근처 아님).
 - 확인: "실제 거래는 앱 밖에서 당사자 간에 이루어지며, 앱 안 송금은 없습니다. 허위 매물은 제재됩니다" 동의 체크.
 
 **구함 글쓰기 화면** — 같은 형식으로 더 짧게(PRD 7.4a): 원하는 분류(복수) → 희망 위치(숙대 기준 위치·동네, 복수) → 예산(보증금 상한·월 비용 상한) → 입주 희망일 → 희망 기간 → 제목 → 사진(선택, 최대 10장) → 글쓰기란. 복수 선택은 모두 `{component.filter-chip}`.
-- 상단 바 오른쪽 `완료`: 필수 항목이 비면 `{colors.placeholder}`, 다 채우면 `{colors.primary}` 700.
+- 등록 버튼 이름은 `올리기`(수정은 `저장하기`). 상단 바 오른쪽과 폼 맨 아래 두 곳에 둡니다. 필수 항목이 비면 글자 `{colors.body-muted}`(아래 버튼은 `{component.button-primary-disabled}` 모양)이지만 `aria-disabled`로 누를 수 있고, 누르면 첫 빈 항목으로 이동해 오류 문구를 보여 줍니다. 다 채우면 `{colors.primary}` 700.
+- 데스크톱은 가운데 한 열 640px.
 
 ### Buttons
 
-**`button-primary`** — 주요 액션("채팅하기", "학생증 인증하기", "학교 메일로 가입하기", "매물 128개 보기"). `{colors.primary}` 배경, 흰 `{typography.body-strong}`, 높이 52px, 패딩 0 × 16px, `{rounded.md}`. 다방 "문자문의"(56px, 2px)보다 낮고 둥글게 바꿨습니다.
+**`button-primary`** — 주요 액션("채팅하기", "학생증 인증하기", "학교 메일 인증하기", "매물 128개 보기", "올리기"). 버튼 이름은 누르면 일어나는 일로 씁니다("확인"·"예" 대신 "삭제하기"·"로그아웃"). `{colors.primary}` 배경, 흰 `{typography.body-strong}`, 높이 52px, 패딩 0 × 16px, `{rounded.md}`. 다방 "문자문의"(56px, 2px)보다 낮고 둥글게 바꿨습니다.
 - 눌림: `{component.button-primary-pressed}` — `{colors.primary-pressed}`.
-- 비활성(입력이 덜 됨): `{component.button-primary-disabled}` — `{colors.divider-soft}` 배경, `{colors.placeholder}` 글자.
+- 비활성(입력이 덜 됨): `{component.button-primary-disabled}` — `{colors.divider-soft}` 배경, `{colors.placeholder}` 글자. 누르면 빠진 항목을 알려 줘야 하는 버튼은 `disabled` 대신 `aria-disabled`로 둡니다.
 - 잠김(인증 필요): `{component.button-primary-locked}` — `{colors.primary-tint}` 배경, `{colors.primary-ink}` 글자, 자물쇠 아이콘. 비활성과 달리 **누를 수 있고** 인증 안내를 엽니다.
-- 포커스: `outline: 2px solid {colors.focus-ring}; outline-offset: 2px`.
+- 포커스: `outline: 2px solid {colors.focus-ring}; outline-offset: 2px`(`:focus-visible`일 때만).
+- 호버(데스크톱): `{colors.primary-hover}`. 처리 중에는 버튼 안 스피너, 두 번 누름을 막습니다.
 
 **`button-outline`** — 보조 액션("초기화", "채팅 3개 보기"). 흰 배경, 1px `{colors.hairline}`, `{colors.ink}` `{typography.body-strong}`, 높이 44px, `{rounded.md}`.
 
-**`text-link`** — `{colors.accent}` `{typography.body}`, 밑줄 없음. "다음에 할게요", "계속 구경할게요", "전체보기".
+**`text-link`** — `{colors.accent}` `{typography.body}`, 밑줄 없음(데스크톱 호버 시 밑줄). "다음에 할게요", "계속 구경할게요", "전체보기". 누르는 영역은 높이 44px.
 
 ### Chat
 
@@ -836,10 +879,16 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - 계좌번호는 보낼 수 없습니다. 보내기를 누르면 메시지가 전송되지 않고 입력창 위에 `{colors.danger}` `{typography.caption}` "계좌번호는 보낼 수 없어요. 숙박숙박은 송금을 중개하지 않고, 계약 전에는 절대 송금하면 안 돼요"를 보여 줍니다. 사진에 계좌번호가 보이면 "계좌번호가 보이는 사진은 보낼 수 없어요".
 - **`chat-transfer-warning`** — 상대 메시지에 송금 요청("입금", "계약금 먼저" 등)이 보이면 그 말풍선 바로 아래에 붙는 경고 상자. `{colors.surface-soft}`, `{rounded.md}`, 패딩 8px × 12px, 앞에 ⚠ 아이콘 `{colors.danger}`, `{typography.caption}` "계약 전에는 절대 송금하지 마세요". 오른쪽에 `{component.text-link}` 모양의 `{colors.danger}` "송금 요구 신고" 버튼. 받는 사람에게만 보입니다.
 - 재인증 미완료 회원의 채팅방은 입력창 자리에 "재인증하면 다시 채팅할 수 있어요" + `{component.button-primary-locked}`가 보입니다.
+- 입력창: 데스크톱은 Enter 보내기·Shift+Enter 줄바꿈, 휴대폰은 Enter 줄바꿈·보내기 버튼. 한글 조합 중 Enter로는 보내지 않습니다. 휴대폰 키보드가 올라와도 입력창은 키보드 바로 위에 붙어 있습니다.
+- 데스크톱(1024px 이상)은 왼쪽 채팅 목록 360px + 오른쪽 채팅방 두 칸입니다.
 
 ### Sheets
 
-**`bottom-sheet`** — 아래에서 올라오는 시트. 흰 배경, 위쪽 모서리 `{rounded.sheet}`(16px), 뒤에 `{colors.dim}`. 위 손잡이 36 × 4px `{colors.hairline}`, 제목 `{typography.page-title}`. 다방 모바일의 앱 설치 시트(위 모서리 16px)와 같은 모양입니다.
+**`bottom-sheet`** — 아래에서 올라오는 시트. 흰 배경, 위쪽 모서리 `{rounded.sheet}`(16px), 뒤에 `{colors.dim}`. 위 손잡이 36 × 4px `{colors.hairline}`, 제목 `{typography.page-title}`, 오른쪽 위 `닫기`. 다방 모바일의 앱 설치 시트(위 모서리 16px)와 같은 모양입니다.
+- 닫기: 아래로 끌기, 바깥 누르기, `닫기`, Esc, 브라우저 뒤로 가기(뒤로 가기는 페이지가 아니라 시트만 닫음).
+- 열리면 포커스를 시트 안에 가두고, 닫히면 시트를 연 버튼으로 포커스를 돌려줍니다.
+
+**`modal`** — 1024px 이상에서 `{component.bottom-sheet}` 대신 쓰는 가운데 창. 폭 480px, 모서리 `{rounded.sheet}` 네 곳, 패딩 24px, 뒤에 `{colors.dim}`. 닫기 규칙은 시트와 같습니다.
 
 ### Map (보조)
 
@@ -850,7 +899,7 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 ## Do's and Don'ts
 
 ### Do
-- 앱을 열면 바로 매물 피드를 보여 줍니다. 지도는 상세 안에서만.
+- 사이트에 들어오면 바로 매물 피드를 보여 줍니다. 지도는 상세 안에서만.
 - 선택·주요 액션에는 `{colors.primary}`(Sookmyung Royal Light Blue #0072CE) 하나만 쓰고, 배경 강조는 하늘색 틴트로 합니다.
 - 숙명여대 공식 색 중 파랑 두 가지(#003087, #0072CE)만 HEX 그대로 씁니다. 학교 가이드가 색 임의 변경을 금지합니다.
 - 찜은 언제나 눈송이 결정 아이콘으로 표시합니다.
@@ -860,6 +909,8 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - 인증이 필요한 버튼은 자물쇠와 함께 보여 주고, 누르면 이유와 다음 단계를 안내합니다.
 - 상세와 채팅에 "앱 안 송금은 없고, 계약 전에는 송금하지 않는다"는 안내를 넣습니다.
 - 그림자는 떠 있는 요소(글쓰기 버튼, 하단 고정 바, 바텀시트)에만 씁니다.
+- 판매/구함·분류·필터·검색어는 URL에 담아 뒤로 가기·새로고침·공유해도 그대로 보이게 합니다.
+- 알림 권한은 사용자가 알림을 켜려는 순간에만 묻습니다.
 
 ### Don't
 - 지도를 첫 화면이나 메인 탐색으로 두지 않습니다.
@@ -873,6 +924,10 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - 작성자의 실명·학번, 매물의 정확한 주소·호수를 화면에 보여 주지 않습니다.
 - 숙명여대 로고·심볼을 앱 로고처럼 쓰지 않습니다.
 - 피드 카드에 그림자나 둥근 카드 테두리를 넣지 않습니다.
+- 카카오 로그인 버튼 말고는 노란색을 쓰지 않습니다(카카오 디자인 가이드 버튼만 예외).
+- 호버해야만 보이는 기능을 만들지 않습니다(휴대폰에는 호버가 없습니다).
+- 가입 직후나 페이지를 열자마자 알림 권한·홈 화면 추가를 묻지 않습니다.
+- 입력칸 테두리와 포커스 표시를 `{colors.hairline}`처럼 배경과 3:1이 안 되는 색으로 그리지 않습니다.
 
 ## Responsive Behavior
 
@@ -881,21 +936,23 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 | Name | Width | Key Changes |
 |---|---|---|
 | Phone | < 768px | 기준 화면. 한 열 피드, 하단 탭 바, 떠 있는 글쓰기 버튼, 필터·정렬은 바텀시트 |
-| Tablet | ≥ 768px | 같은 구조, 콘텐츠 폭 720px 가운데 정렬. 썸네일 128px |
-| Desktop (웹으로 만들 때만) | ≥ 1024px | 하단 탭 바를 위쪽 헤더 메뉴(홈·찜·채팅·마이)로 옮김. 콘텐츠 폭 720px 가운데. 글쓰기 버튼은 헤더 오른쪽 `{component.button-primary}`. 바텀시트는 가운데 모달(폭 480px, `{rounded.sheet}`)로 |
+| Tablet | 768 ~ 1023px | 같은 구조, 콘텐츠 폭 720px 가운데 정렬. 썸네일 128px |
+| Desktop | ≥ 1024px | `{component.desktop-header}`(하단 탭 바·떠 있는 글쓰기 버튼 없음), 콘텐츠 최대 폭 1080px 가운데. 홈은 `{component.filter-panel}` 280px + 피드, 상세는 본문 640px + `{component.detail-side-card}` 320px, 채팅은 목록 360px + 채팅방, 글쓰기·인증·마이는 가운데 한 열 640px. 바텀시트는 `{component.modal}` |
 
-숙박숙박은 iOS·Android **모바일 우선 앱**입니다(PRD v0.2). 네이티브 앱으로 만들지 크로스플랫폼·웹앱으로 만들지는 아직 정하지 않았으므로(DEC-010), 데스크톱 행은 웹으로도 낼 때만 씁니다.
+숙박숙박은 **웹으로 먼저 출시**합니다(2026-12-07). Next.js 웹앱 하나로 휴대폰 브라우저와 데스크톱 브라우저를 모두 정식 지원하고, 앱 스토어 출시는 비용 때문에 하지 않습니다. 홈 화면 추가(PWA)는 원하는 사람만 쓰는 선택 기능이고, 하지 않아도 모든 기능을 쓸 수 있어야 합니다. 화면별 자세한 배치는 화면 설계서 1.3을 따릅니다.
 
 ### Touch Targets
-- 최소 44 × 44px(PRD 11 접근성).
+- 최소 44 × 44px(PRD 11 접근성). 데스크톱 마우스에서도 같은 크기를 씁니다.
 - 필터 칩은 높이 36px이지만 위아래 4px 여백을 포함해 44px 터치 영역을 줍니다.
 - 썸네일 위 눈송이 찜 아이콘은 24px, 터치 영역 44px.
 
 ### Collapsing Strategy
-- **하단 탭 바:** 휴대폰·태블릿 하단 → (웹) 데스크톱 상단 헤더 메뉴.
-- **글쓰기 버튼:** 휴대폰 떠 있는 pill(스크롤 시 원으로 축소) → (웹) 데스크톱 헤더 버튼.
-- **바텀시트:** 휴대폰·태블릿 하단 시트 → (웹) 데스크톱 가운데 모달.
-- **상세 하단 고정 바:** 모든 크기에서 유지, 데스크톱은 콘텐츠 폭(720px)에 맞춤.
+- **하단 탭 바:** 휴대폰·태블릿 하단 → 데스크톱 `{component.desktop-header}` 메뉴.
+- **글쓰기 버튼:** 휴대폰 떠 있는 pill(스크롤 시 원으로 축소) → 데스크톱 헤더 버튼.
+- **검색:** 휴대폰 상단 바 아이콘 → 데스크톱 헤더 검색 입력칸.
+- **필터:** 휴대폰 칩 줄 + 바텀시트 → 데스크톱 왼쪽 `{component.filter-panel}`.
+- **바텀시트:** 휴대폰·태블릿 하단 시트 → 데스크톱 `{component.modal}`.
+- **상세 하단 고정 바:** 휴대폰·태블릿 → 데스크톱 오른쪽 `{component.detail-side-card}`.
 - **분류 탭:** 모든 크기에서 가로 스크롤. 태블릿 이상에서는 8개(전체 + 7개 분류)가 한 줄에 다 보입니다.
 
 ### Image Behavior
@@ -903,12 +960,21 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - 상세 사진은 콘텐츠 폭에 꽉 차게 4:3.
 - 썸네일은 lazy-load하고, 첫 화면 카드 10장의 썸네일만 먼저 불러옵니다(PRD 7.2: 2초 안에 카드 10개).
 
+### Web Behavior
+- **화면 높이:** `100vh` 대신 `100dvh`. `viewport-fit=cover` + `env(safe-area-inset-*)`로 하단 탭 바·하단 고정 바가 홈 표시줄에 가리지 않게 합니다.
+- **뒤로 가기:** 상세에서 목록으로 돌아오면 스크롤 위치와 불러온 카드를 그대로 보여 줍니다. 시트·모달이 열려 있으면 뒤로 가기는 시트만 닫습니다.
+- **새로고침:** 당겨서 새로고침은 직접 만들지 않고 휴대폰 브라우저 기본 동작을 씁니다.
+- **호버:** 데스크톱에서 카드 배경 `{colors.surface-pearl}`, 주요 버튼 `{colors.primary-hover}`, 텍스트 링크 밑줄. 그 밖의 호버 상태는 만들지 않습니다.
+- **공유:** Web Share를 지원하면 기기 공유 창, 아니면 링크 복사 + 토스트.
+- **토스트:** `{colors.surface-dark}` 배경, 흰 `{typography.body}`, 5초(`되돌리기`가 있으면 6초, 포인터·포커스가 올라가 있으면 유지).
+- **카카오톡 인앱 브라우저:** 공유 링크 대부분이 여기서 열리므로 모든 기능이 동작해야 합니다. 웹 푸시는 안 되므로 알림을 켤 때 다른 브라우저로 열기를 안내합니다.
+
 ## Iteration Guide
 
 1. 한 번에 컴포넌트 하나씩. YAML 키(`{component.listing-card}`, `{component.verify-gate-sheet}`)로 직접 가리킵니다.
 2. 상태 변형(`-selected`, `-applied`, `-done`, `-pressed`, `-disabled`, `-locked`)은 `components:`에 별도 항목으로 둡니다.
 3. HEX를 코드에 직접 쓰지 않고 `{token}` 참조만 씁니다.
-4. 호버는 문서화하지 않습니다. 기본·선택·눌림·비활성·잠김 상태만 적습니다. (`{colors.primary-hover}`는 데스크톱 버튼용 토큰으로만 둠)
+4. 상태는 기본·선택·눌림·비활성·잠김을 적고, 호버는 Web Behavior의 세 가지(카드·주요 버튼·텍스트 링크)만 씁니다.
 5. 가격은 언제나 `{typography.price}` 또는 `{typography.price-lg}`. 다른 글자를 18px/700 이상으로 키우지 않습니다.
 6. 새 강조가 필요하면 색을 늘리기 전에 `{colors.primary-tint}` 배경이나 회색 단계로 먼저 해결합니다.
 7. 권한이 걸린 기능을 새로 만들면 Verification Gate 표에 행을 추가하고 `-locked` 상태를 정의합니다.
@@ -917,18 +983,43 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 
 - 다방은 지도 중심 앱이라 피드 화면 구조(상단 바·분류 탭·떠 있는 글쓰기 버튼·하단 탭 바)는 다방 실측값이 아니라 당근마켓식 구조를 숙박숙박에 맞게 설계한 값입니다. 다방에서 실측한 것은 색·서체·줄높이·카드 정보 구성·필터 칩·슬라이더·플로팅 그림자입니다.
 - 당근마켓 화면은 이번에 직접 측정하지 않았습니다. 구조만 PRD의 설명을 따랐습니다.
-- 입력 폼(글쓰기, 인증)의 오류·검증 상태는 다방 웹에서 확인하지 않았습니다. `{colors.danger}`는 앱 전용 값입니다.
+- 입력 폼(글쓰기, 인증)의 오류·검증 상태는 다방 웹에서 확인하지 않았습니다. `{colors.danger}`, `{colors.border-input}`은 앱 전용 값입니다.
 - 관리자 화면(S14)은 이 문서에서 다루지 않습니다.
 - 다크 모드는 정의하지 않았습니다.
-- 파랑·하늘 팔레트 중 `#0063B8`, `#005BB0`, `#E8F4FD`, `#CDE7FB`, `#8FCBF5`, `#A9D4F5`, `#2B8FE6`, `#EEF0FF`, `#3D4FC4`는 숙명여대 공식 파랑 두 가지(`#003087`, `#0072CE`)를 기준으로 만든 앱 전용 값입니다. 공식 보조색 Royal Yellow(`#FFB500`)·Royal Orange(`#FF7D01`)는 사용자 요청(2026-11-25)으로 뺐습니다.
+- 파랑·하늘 팔레트 중 `#0063B8`, `#005BB0`, `#E8F4FD`, `#CDE7FB`, `#8FCBF5`, `#2B8FE6`, `#EEF0FF`, `#3D4FC4`는 숙명여대 공식 파랑 두 가지(`#003087`, `#0072CE`)를 기준으로 만든 앱 전용 값입니다. 공식 보조색 Royal Yellow(`#FFB500`)·Royal Orange(`#FF7D01`)는 사용자 요청(2026-11-25)으로 뺐습니다.
 - 눈송이 찜 아이콘은 아직 SVG로 그리지 않았습니다. 위 모양 설명이 기준이며, 구현할 때 24px 아이콘 하나를 만들어 기본·찜함 두 상태로 씁니다.
 - `{colors.status-reserved}`(초록)와 `{colors.danger}`(빨강)는 상태를 알리는 기능 색이라 파랑 계열로 바꾸지 않았습니다.
 - 지도 타일 자체의 색(네이버/카카오 지도)은 지도 제공사 스타일이라 토큰으로 다루지 않습니다.
 - 숙대 기준 위치 목록(1캠 정문, 1캠 후문, 도서관 후문, 2캠, 숙대입구역, 효창공원앞역, 남영역)은 PRD 14장에서 확인 중인 초안입니다. 바뀌면 필터 시트와 글쓰기 선택 목록을 같이 고칩니다.
 - 구함 카드(`{component.wanted-card}`), 판매/구함 전환(`{component.sell-want-toggle}`), 채팅 송금 경고(`{component.chat-transfer-warning}`)는 다방에 없는 요소라 실측값 없이 기존 토큰으로 설계했습니다.
-- 앱 구현 방식(네이티브 / 크로스플랫폼 / 웹앱)이 정해지면 Responsive Behavior와 폰트 불러오기 방법을 다시 맞춥니다.
+- `{component.desktop-header}`, `{component.filter-panel}`, `{component.detail-side-card}`, `{component.modal}`은 다방 데스크톱 실측값이 아니라 기존 토큰으로 설계한 값입니다. 구현 후 실제 화면을 보고 폭을 조정할 수 있습니다.
 
 ## 변경 이력
+
+### 2026-12-07 — 사용성·오류 검토, 웹 먼저 출시
+
+요청: 다른 앱을 따라 하지 말고, 사용자가 편하게 쓸 수 있는지·오류가 없는지 확인해서 고치기. 웹으로 먼저 출시(앱 스토어는 비용 때문에 보류). 화면 설계서 v0.2 부록 D에 전체 검토 결과가 있습니다.
+
+| 위치 | 변경 전 | 변경 후 |
+|---|---|---|
+| 플랫폼 | iOS·Android 모바일 우선 앱, 데스크톱은 "웹으로 만들 때만" | 웹 먼저 출시. 휴대폰·데스크톱 브라우저 정식 지원, 앱 스토어 출시 안 함 |
+| 데스크톱 | 휴대폰 화면을 가운데 720px로 놓는 수준 | `desktop-header`, 홈 `filter-panel`, 상세 `detail-side-card`, 채팅 두 칸, `modal` 추가 |
+| `focus-ring` | #A9D4F5 (흰 바탕 1.56:1, 거의 안 보임) | #0072CE (4.89:1) |
+| `danger` | #E5484D (3.91:1, 오류 글자 AA 미달) | #C9353A (5.18:1) |
+| `border-input` (새 토큰) | 입력창 테두리 `hairline` #DFDFDF (1.33:1) | #8A8A8A (3.45:1) |
+| 거래완료 카드 글자, 선택 안 된 하단 탭, 입력창 placeholder | `placeholder` #979797 (2.92:1) | `body-muted` #757575 (4.61:1) |
+| 줄높이 | 픽셀 고정 | 배수 + 글자 `rem` (200% 확대에도 안 겹침) |
+| `signup-gate-sheet` | "학교 메일로 가입하기" | 비회원 "카카오로 시작하기", 인증 전 회원 "학교 메일 인증하기". 마치면 누르려던 화면으로 |
+| `verify-gate-sheet` 단계 표시 | 2단계 | 가입·인증 화면과 같은 3단계 |
+| 필터 시트 | 분류·기간을 시트에서도 고름, 거래 방식 하나만 선택, 슬라이더만 | 분류는 분류 탭으로만(원룸 구조는 원룸 탭, 기간은 전체 탭에서만), 거래 방식 복수 선택, 금액 숫자 입력칸 추가, `닫기`는 값 버림 |
+| `wanted-card` | 찜 아이콘 자리 없음 | 오른쪽 위 눈송이 |
+| 글쓰기 | 상단 `완료` 하나, 섹션 순서가 화면 설계서와 다름, 사진 라벨 누를 때마다 순환, 관리비 "없음" 두 곳 | `올리기`(수정은 `저장하기`)를 위·아래 두 곳, 순서 통일, 라벨은 메뉴로 선택, 가격 미리보기, 관리비 없음이면 포함 항목 숨김 |
+| 인증번호 입력 | 6칸 분리 입력, 타이머 늘 빨강 | 입력칸 하나(`one-time-code`, 붙여넣기 가능), 1분 남을 때만 빨강 |
+| 시트 | 끌기·바깥 누르기로 닫기 | `닫기` 버튼·Esc·뒤로 가기 추가, 포커스 가두기 |
+| Do / Don't | — | URL에 상태 담기, 알림 권한은 필요할 때만, 호버 전용 기능 금지, 카카오 버튼 노랑 예외, 3:1 안 되는 테두리·포커스 금지 |
+| 새 섹션 | — | Responsive Behavior에 Web Behavior(화면 높이, 뒤로 가기, 호버, 공유, 토스트, 카카오톡 인앱 브라우저) |
+
+파랑·하늘 팔레트, 눈송이 찜, 서체, 크기, 간격, 모서리, 피드 구조는 그대로입니다.
 
 ### 2026-11-26 — PRD v0.2·SRS에 맞춤
 
