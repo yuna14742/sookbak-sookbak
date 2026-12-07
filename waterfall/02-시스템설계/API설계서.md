@@ -313,7 +313,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | GET | `/users/me/posts?status=` | 내 글 (공개·비공개·숨김 사유 포함) | 로그인 | FR-022 |
 | POST | `/verifications/email-codes` | 학교 메일 인증번호 발송 (5.6) | 로그인 | FR-001 |
 | POST | `/verifications/email-codes/verify` | 인증번호 확인 → `EMAIL_VERIFIED` (5.6) | 로그인 | FR-001 |
-| POST | `/verifications` | 학생증·증명서 제출 (multipart, 첫 인증·재인증) | 이메일 인증 | FR-003, FR-005 |
+| POST | `/verifications` | 학생증·증명서 제출 (multipart, 첫 인증·재인증). 파일 1~2개, 각 10MB 이하, JPG·PNG·HEIC 또는 PDF (그 밖은 415 `UNSUPPORTED_FILE_TYPE` "JPG·PNG·HEIC 사진이나 PDF만 올릴 수 있어요") | 이메일 인증 | FR-003, FR-005 |
 | GET | `/verifications/me` | 내 인증 상태·반려 사유·재제출 가능 여부 | 이메일 인증 | FR-003, FR-022 |
 
 ### 4.3 게시글 API (Posts)
@@ -393,7 +393,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | Method | Endpoint | 설명 | 관련 FR |
 |--------|----------|------|---------|
 | GET | `/admin/verifications?status=PENDING&cursor=` | 인증 대기열 (오래된 순) | FR-019 |
-| GET | `/admin/verifications/{id}` | 제출 자료 (학생증 이미지는 5분짜리 서명 URL) | FR-019 |
+| GET | `/admin/verifications/{id}` | 제출 자료 (사진·PDF 모두 5분짜리 서명 URL) | FR-019 |
 | POST | `/admin/verifications/{id}/approve` | 승인 `{academicStatus, studentNo, graduatedAt?}`. 학번은 HMAC만 저장 후 원본 파일 즉시 삭제 | FR-003, FR-019 |
 | POST | `/admin/verifications/{id}/reject` | 반려 `{reason, memo?}`. 원본 파일 즉시 삭제 | FR-003, FR-019 |
 | GET | `/admin/reports?status=RECEIVED&cursor=` | 신고 대기열 | FR-019 |
