@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |------|------|
 | **프로젝트명** | 숙박숙박 (SookbakSookbak) |
-| **문서 번호** | API-SOOKBAK-v0.1 |
+| **문서 번호** | API-SOOKBAK-v0.3 |
 | **문서 버전** | v0.1 (초안) |
 | **작성일** | 2026-11-26 |
 | **작성자** | 이유나 (기획) / Claude (초안 작성 지원) |
@@ -28,7 +28,7 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 | 계층 관계 표현 | 부모-자식은 경로로 | `/chat-rooms/{roomId}/messages` |
 | 내 자원 | 로그인한 본인 자원은 `me` | `/users/me`, `/drafts/me`, `/verifications/me` |
 | 필터/정렬/페이징 | Query Parameter | `?type=SALE&category=ONE_ROOM&sort=PRICE_ASC&cursor=…` |
-| 행위 자원 | 상태 전이처럼 동사가 자연스러우면 하위 경로 | `POST /auth/kakao`, `PATCH /posts/{id}/status`, `POST /admin/verifications/{id}/approve` |
+| 행위 자원 | 상태 전이처럼 동사가 자연스러우면 하위 경로 | `POST /auth/kakao`, `PATCH /posts/{id}/status`, `POST /admin/reports/{id}/resolve` |
 | 멱등한 토글 | 찜처럼 켜고 끄는 것은 `PUT`/`DELETE` | `PUT /posts/{id}/favorite` |
 | 슬래시 규칙 | 후행 슬래시 미사용 | `/posts` (O), `/posts/` (X) |
 | 서버가 최종 판단 | 권한·필수 항목·한도·계좌번호 차단은 화면에서 먼저 막아도 API에서 다시 검사 | SAD 2.2 |
@@ -50,7 +50,7 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 | URL 경로 | kebab-case, 복수형 명사 | `/chat-rooms`, `/notification-settings` |
 | Query Parameter | camelCase | `?monthlyCostMax=60&moveInBy=2027-03-01` |
 | Request/Response Body | camelCase. DB 컬럼(snake_case)은 서버에서 변환 | `{ "dealStatus": "AVAILABLE", "publishedAt": "…" }` |
-| 열거형 값 | UPPER_SNAKE_CASE, DB 설계서 4.2와 같은 값 | `ONE_ROOM`, `SHORT_STAY`, `EMAIL_VERIFIED` |
+| 열거형 값 | UPPER_SNAKE_CASE, DB 설계서 4.2와 같은 값 | `ONE_ROOM`, `SHORT_STAY`, `RESTRICTED` |
 | 금액 | 만 원 단위 정수 (SRS 5.2.1) | `"deposit": 500`, `"monthlyRent": 45` |
 | 날짜·시각 | 날짜는 `YYYY-MM-DD`, 시각은 ISO 8601 UTC(`Z`). KST 표시는 클라이언트 또는 서버의 표시용 문자열(`…Text`) | `"moveInDate": "2027-03-01"`, `"createdAt": "2026-11-26T01:20:00Z"` |
 | 표시용 문자열 | `…Text` 접미사. 서버가 만들고 화면은 그대로 보여 준다 | `priceText`, `locationText` |
@@ -61,6 +61,7 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 
 | 버전 | 날짜 | 작성자 | 변경 내용 |
 |------|------|--------|-----------|
+| v0.3 | 2026-12-07 | 이유나 / Claude | 학생 인증을 숙명 학교 메일 하나로 줄임(DEC-016): `POST /verifications`·`/admin/verifications/*`·`VERIFICATION_ALREADY_PENDING` 삭제, 인가 단계 `EMAIL_VERIFIED`를 `VERIFIED`(정회원·권한 제한)로 바꿈, 메일 인증 확인 결과 = `MEMBER`, 재인증도 같은 메일 인증 API로 |
 | v0.1 | 2026-11-26 | 이유나 / Claude | 초안 작성. SRS 5.2 엔드포인트 확장(사용자·인증·글·임시 저장·업로드·주소·찜·채팅·차단·신고·관심 조건·알림·관리자), 카카오 로그인 + 자체 토큰(ADR-003), 인증 단계별 권한, 계좌번호 차단 오류, 요청 제한 수치, 웹앱(PWA) 웹 푸시 토큰 |
 | v1.0 | [미정] | 이유나 | G2 검토 후 최종 승인 |
 
@@ -141,14 +142,16 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 
 ### 2.4 인가 (Authorization)
 
-권한은 Access Token의 `sub`로 DB에서 읽은 `users.status`와 `users.role`로 판단한다. 아래 "최소 단계"보다 낮으면 403 `VERIFICATION_REQUIRED`와 `requiredLevel`을 돌려주어 화면이 알맞은 안내(학교 메일 인증 / 학생증 인증)를 띄우게 한다 (SRS 5.2.3).
+권한은 Access Token의 `sub`로 DB에서 읽은 `users.status`와 `users.role`로 판단한다. 아래 "최소 단계"보다 낮으면 403 `VERIFICATION_REQUIRED`와 `requiredLevel`을 돌려주어 화면이 알맞은 안내(학교 메일 인증 / 학교 메일 재인증)를 띄우게 한다 (SRS 5.2.3).
 
 | 단계 (`requiredLevel`) | 해당 `users.status` | 할 수 있는 것 (FR-004) |
 |------------------------|---------------------|------------------------|
 | `GUEST` | 로그인 안 함 | 홈 목록 구경(첫 화면, 최신순, 필터 없음) |
 | `LOGGED_IN` | `UNVERIFIED` 이상 | 비회원과 같음 + 내 정보, 학교 메일 인증 요청 |
-| `EMAIL_VERIFIED` | `EMAIL_VERIFIED`, `PENDING_REVIEW`, `MEMBER`, `RESTRICTED` | 글 상세, 찜, 검색·필터·정렬, 관심 조건, 알림, 글 신고, 차단, 채팅 목록 |
-| `MEMBER` | `MEMBER` | 글쓰기·수정, 채팅방 열기, 메시지 보내기, 채팅 상대 신고 |
+| `VERIFIED` (인증 회원) | `MEMBER`, `RESTRICTED` | 글 상세, 찜, 검색·필터·정렬, 관심 조건, 알림, 신고, 차단, 채팅 목록·기존 채팅 읽기 |
+| `MEMBER` | `MEMBER` | 글쓰기·수정, 채팅방 열기, 메시지 보내기 |
+
+학교 메일 인증(5.6)을 마치면 바로 `MEMBER`다. 학생증 인증·관리자 검수 단계는 없다 (DEC-016).
 | `ADMIN` | `role = ADMIN` | `/admin/*` |
 
 | 규칙 | 내용 |
@@ -172,7 +175,7 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 
 | 헤더 | 필수 | 설명 | 예시 |
 |------|------|------|------|
-| `Content-Type` | 본문이 있을 때 | `application/json` 또는 `multipart/form-data`(업로드·학생증) | `application/json; charset=utf-8` |
+| `Content-Type` | 본문이 있을 때 | `application/json` 또는 `multipart/form-data`(사진 업로드) | `application/json; charset=utf-8` |
 | `Authorization` | 인증 API | Bearer Access Token | `Bearer eyJhbGciOi…` |
 | `Accept-Language` | 아니요 | 메시지 언어. MVP는 `ko`만 | `ko` |
 | `X-Request-Id` | 아니요 | 클라이언트 요청 ID(UUID). 없으면 서버가 만들고 응답 헤더와 로그에 남김 | `5b0e…` |
@@ -234,7 +237,7 @@ SRS 5.2.3 형식을 따른다.
 
 #### 필터링
 
-필터 파라미터는 이메일 인증 회원 이상만 쓸 수 있다. 비회원이 보내면 403 `VERIFICATION_REQUIRED`(`requiredLevel: EMAIL_VERIFIED`) (AC-004-2). 목록은 5.3 참조.
+필터 파라미터는 인증 회원(정회원·권한 제한)만 쓸 수 있다. 비회원·인증 전 회원이 보내면 403 `VERIFICATION_REQUIRED`(`requiredLevel: VERIFIED`) (AC-004-2). 목록은 5.3 참조.
 
 ### 3.3 에러 응답 포맷
 
@@ -259,7 +262,7 @@ SRS 5.2.3 형식을 따른다.
 |------|------|
 | `code` | 6장 오류 코드. 화면은 이 값으로 분기한다 |
 | `message` | 사용자에게 그대로 보여 줄 수 있는 한국어 문장 (해요체, DESIGN.md 문구 규칙) |
-| `requiredLevel` | 권한 부족(403)일 때 필요한 단계 (`EMAIL_VERIFIED` / `MEMBER`) |
+| `requiredLevel` | 권한 부족(403)일 때 필요한 단계 (`VERIFIED` / `MEMBER`) |
 | `details` | 필드별 오류 (`field`는 요청 본문의 camelCase 경로, 배열은 `photos[2]`) |
 | `retryAfter` | 429일 때 다시 요청할 수 있는 시각 (ISO 8601). `Retry-After` 헤더(초)도 함께 보냄 |
 | `requestId` | 문의·로그 추적용 |
@@ -311,18 +314,17 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | DELETE | `/users/me` | 탈퇴 (카카오 연결 끊기 포함, 글 숨김, 30일 후 파기) | 로그인 | FR-002 |
 | GET | `/users/nickname-availability?nickname=` | 닉네임 사용 가능 여부 | 없음 (가입 화면) | FR-001 |
 | GET | `/users/me/posts?status=` | 내 글 (공개·비공개·숨김 사유 포함) | 로그인 | FR-022 |
-| POST | `/verifications/email-codes` | 학교 메일 인증번호 발송 (5.6) | 로그인 | FR-001 |
-| POST | `/verifications/email-codes/verify` | 인증번호 확인 → `EMAIL_VERIFIED` (5.6) | 로그인 | FR-001 |
-| POST | `/verifications` | 학생증·증명서 제출 (multipart, 첫 인증·재인증). 파일 1~2개, 각 10MB 이하, JPG·PNG·HEIC 또는 PDF (그 밖은 415 `UNSUPPORTED_FILE_TYPE` "JPG·PNG·HEIC 사진이나 PDF만 올릴 수 있어요") | 이메일 인증 | FR-003, FR-005 |
-| GET | `/verifications/me` | 내 인증 상태·반려 사유·재제출 가능 여부 | 이메일 인증 | FR-003, FR-022 |
+| POST | `/verifications/email-codes` | 학교 메일 인증번호 발송 (5.6). 재인증은 가입 때 연결한 메일로만 | 로그인 | FR-001, FR-005 |
+| POST | `/verifications/email-codes/verify` | 인증번호 확인 → `MEMBER`(정회원). 재인증도 같음 (5.6) | 로그인 | FR-001, FR-005 |
+| GET | `/verifications/me` | 내 인증 상태·다음 재인증 마감일 | 로그인 | FR-005, FR-022 |
 
 ### 4.3 게시글 API (Posts)
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
-| GET | `/posts` | 판매·구함 목록·검색·필터·정렬 (5.3) | 없음 (필터·검색·정렬은 이메일 인증) | FR-006, FR-017 |
-| GET | `/posts/count` | 같은 조건의 개수 ("매물 N개 보기") | 없음 (필터는 이메일 인증) | FR-017 |
-| GET | `/posts/{postId}` | 글 상세 (5.8). 조회 수 집계 | 이메일 인증 | FR-013, FR-024 |
+| GET | `/posts` | 판매·구함 목록·검색·필터·정렬 (5.3) | 없음 (필터·검색·정렬은 인증 회원) | FR-006, FR-017 |
+| GET | `/posts/count` | 같은 조건의 개수 ("매물 N개 보기") | 없음 (필터는 인증 회원) | FR-017 |
+| GET | `/posts/{postId}` | 글 상세 (5.8). 조회 수 집계 | 인증 회원 | FR-013, FR-024 |
 | POST | `/posts` | 판매·구함 글 등록 (5.4) | 정회원 | FR-007~011 |
 | PATCH | `/posts/{postId}` | 글 수정 (부분 수정, 같은 검증) | 작성자 (정회원) | FR-007, FR-011 |
 | PATCH | `/posts/{postId}/status` | 거래 상태 변경 | 작성자 | FR-012 |
@@ -344,16 +346,16 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
-| PUT | `/posts/{postId}/favorite` | 찜 (이미 찜이면 그대로 200) | 이메일 인증 | FR-014 |
-| DELETE | `/posts/{postId}/favorite` | 찜 해제 | 이메일 인증 | FR-014 |
-| GET | `/favorites?cursor=` | 찜 목록 (거래완료·숨김 글은 흐리게 표시용 상태 포함) | 이메일 인증 | FR-014 |
+| PUT | `/posts/{postId}/favorite` | 찜 (이미 찜이면 그대로 200) | 인증 회원 | FR-014 |
+| DELETE | `/posts/{postId}/favorite` | 찜 해제 | 인증 회원 | FR-014 |
+| GET | `/favorites?cursor=` | 찜 목록 (거래완료·숨김 글은 흐리게 표시용 상태 포함) | 인증 회원 | FR-014 |
 
 ### 4.6 채팅 API (Chat)
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
 | POST | `/chat-rooms` | 채팅방 열기 `{postId}`. 이미 있으면 기존 방 200, 새로 열면 201 | 정회원 | FR-015 |
-| GET | `/chat-rooms?cursor=` | 채팅 목록 (상대 닉네임, 글 요약, 마지막 메시지, 안 읽은 수) | 이메일 인증 | FR-015 |
+| GET | `/chat-rooms?cursor=` | 채팅 목록 (상대 닉네임, 글 요약, 마지막 메시지, 안 읽은 수) | 인증 회원 | FR-015 |
 | GET | `/chat-rooms/{roomId}` | 채팅방 정보 (글 요약·상태, 상대, 차단 여부, 비개입 안내 표시 여부) | 참여자 | FR-015, FR-023 |
 | GET | `/chat-rooms/{roomId}/messages?before=&after=&limit=` | 메시지 조회. `before`는 과거 더 보기, `after`는 재연결 후 놓친 메시지 동기화 | 참여자 | FR-015, NFR-003 |
 | POST | `/chat-rooms/{roomId}/messages` | 메시지 전송 (텍스트 또는 사진, 5.7) | 참여자 + 정회원 | FR-015 |
@@ -364,23 +366,23 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
-| GET | `/blocks` | 차단 목록 | 이메일 인증 | FR-016 |
-| POST | `/blocks/{userId}` | 차단 (이미 차단이면 200) | 이메일 인증 | FR-016 |
-| DELETE | `/blocks/{userId}` | 차단 해제 | 이메일 인증 | FR-016 |
-| POST | `/reports` | 글 신고 / 채팅 상대 신고 / 송금 요구 신고 (5.9) | 이메일 인증 (채팅 상대는 정회원·참여자) | FR-018 |
+| GET | `/blocks` | 차단 목록 | 인증 회원 | FR-016 |
+| POST | `/blocks/{userId}` | 차단 (이미 차단이면 200) | 인증 회원 | FR-016 |
+| DELETE | `/blocks/{userId}` | 차단 해제 | 인증 회원 | FR-016 |
+| POST | `/reports` | 글 신고 / 채팅 상대 신고 / 송금 요구 신고 (5.9) | 인증 회원 (채팅 상대 신고는 참여자) | FR-018 |
 
 ### 4.8 관심 조건·알림 API (Interest, Notifications)
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
-| GET | `/interest-conditions` | 내 관심 조건 (최대 5개) | 이메일 인증 | FR-021 |
-| POST | `/interest-conditions` | 관심 조건 저장. 이름이 없으면 서버가 자동 생성 | 이메일 인증 | FR-021 |
-| PATCH | `/interest-conditions/{id}` | 이름·조건·알림 켜기 수정 | 이메일 인증 | FR-021 |
-| DELETE | `/interest-conditions/{id}` | 삭제 | 이메일 인증 | FR-021 |
-| GET | `/notifications?cursor=` | 알림 목록 (90일, 초안) + 안 읽은 수 | 이메일 인증 | FR-020 |
-| PATCH | `/notifications/read` | 읽음 처리 `{ids}` 또는 `{all: true}` | 이메일 인증 | FR-020 |
-| GET | `/notification-settings` | 알림 설정 | 이메일 인증 | FR-020, FR-021 |
-| PUT | `/notification-settings` | 알림 설정 저장 (채팅·찜한 글·관심 매물, 야간 관심 매물 끄기) | 이메일 인증 | FR-020, FR-021 |
+| GET | `/interest-conditions` | 내 관심 조건 (최대 5개) | 인증 회원 | FR-021 |
+| POST | `/interest-conditions` | 관심 조건 저장. 이름이 없으면 서버가 자동 생성 | 인증 회원 | FR-021 |
+| PATCH | `/interest-conditions/{id}` | 이름·조건·알림 켜기 수정 | 인증 회원 | FR-021 |
+| DELETE | `/interest-conditions/{id}` | 삭제 | 인증 회원 | FR-021 |
+| GET | `/notifications?cursor=` | 알림 목록 (90일, 초안) + 안 읽은 수 | 인증 회원 | FR-020 |
+| PATCH | `/notifications/read` | 읽음 처리 `{ids}` 또는 `{all: true}` | 인증 회원 | FR-020 |
+| GET | `/notification-settings` | 알림 설정 | 인증 회원 | FR-020, FR-021 |
+| PUT | `/notification-settings` | 알림 설정 저장 (채팅·찜한 글·관심 매물, 야간 관심 매물 끄기) | 인증 회원 | FR-020, FR-021 |
 | PUT | `/devices/push-token` | 웹 푸시 토큰 등록·갱신 `{token, platform: "WEB"}` | 로그인 | FR-020 |
 | DELETE | `/devices/push-token` | 이 기기 푸시 토큰 삭제 (알림 끄기) | 로그인 | FR-020 |
 
@@ -392,10 +394,6 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | Method | Endpoint | 설명 | 관련 FR |
 |--------|----------|------|---------|
-| GET | `/admin/verifications?status=PENDING&cursor=` | 인증 대기열 (오래된 순) | FR-019 |
-| GET | `/admin/verifications/{id}` | 제출 자료 (사진·PDF 모두 5분짜리 서명 URL) | FR-019 |
-| POST | `/admin/verifications/{id}/approve` | 승인 `{academicStatus, studentNo, graduatedAt?}`. 학번은 HMAC만 저장 후 원본 파일 즉시 삭제 | FR-003, FR-019 |
-| POST | `/admin/verifications/{id}/reject` | 반려 `{reason, memo?}`. 원본 파일 즉시 삭제 | FR-003, FR-019 |
 | GET | `/admin/reports?status=RECEIVED&cursor=` | 신고 대기열 | FR-019 |
 | GET | `/admin/reports/{id}` | 신고 상세 (글 스냅샷, 송금 요구 신고면 해당 메시지 앞뒤 20개) | FR-019 |
 | POST | `/admin/reports/{id}/resolve` | 처리 `{result: ACTIONED / NO_ACTION, memo}` | FR-019 |
@@ -412,7 +410,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | Method | Endpoint | 설명 | 인증 |
 |--------|----------|------|------|
-| POST | `/api/internal/jobs/{jobName}` | 예약 작업 실행 (푸시 발송, 관심 매물 묶음, 재인증 안내·만료, 방치 글, 완료 30일 숨김, 파기) | `CRON_SECRET` |
+| POST | `/api/internal/jobs/{jobName}` | 예약 작업 실행 (푸시 발송, 관심 매물 묶음, 재인증 안내·마감, 방치 글, 완료 30일 숨김, 파기) | `CRON_SECRET` |
 | GET | `/api/health` | 앱 상태 (업타임 모니터) | 없음 |
 | GET | `/api/health/db` | DB 연결 확인 (버전·시각만, 데이터 없음) | 없음 |
 
@@ -461,7 +459,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
     "user": {
       "id": "3f1c2a90-…",
       "nickname": "청파동눈송이",
-      "status": "EMAIL_VERIFIED",
+      "status": "MEMBER",
       "role": "USER"
     }
   }
@@ -565,7 +563,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | 항목 | 내용 |
 |------|------|
 | **설명** | 홈 목록, 분류 탭, 검색, 필터, 정렬. 공개(`PUBLIC`) 글만, 차단한·차단당한 사용자 글 제외 |
-| **인증** | 선택 (필터·검색·정렬은 이메일 인증 회원 이상) |
+| **인증** | 선택 (필터·검색·정렬은 인증 회원) |
 | **관련 요구사항** | FR-006, FR-017, AC-004-2, AC-006-1~5, AC-017-1~4 |
 | **응답 시간 목표** | p95 500ms 이하 (NFR-001) |
 | **캐싱** | 비회원 첫 페이지(필터 없음)만 CDN 30초 캐시 (`s-maxage=30, stale-while-revalidate=60`). 로그인 응답은 `private, no-store` |
@@ -578,20 +576,20 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | `category` | Enum | N | 전체 | `post_category` 7개 중 하나. 구함은 `wanted_categories`에 포함된 글 | 전체 |
 | `cursor` | String | N | - | 3.2 | 전체 |
 | `limit` | Integer | N | 20 | 1~50 | 전체 |
-| `sort` | Enum | N | `LATEST` | `LATEST` / `PRICE_ASC` / `FAVORITES` | 이메일 인증 |
-| `q` | String | N | - | 키워드 2~30자. 제목·본문·동네·하숙 이름 부분 일치 (`pg_trgm`) | 이메일 인증 |
-| `priceType` | Enum | N | - | `MONTHLY` / `JEONSE` / `STAY` | 이메일 인증 |
-| `depositMax` | Integer | N | - | 보증금 상한 (만 원) | 이메일 인증 |
-| `monthlyCostMin` / `monthlyCostMax` | Integer | N | - | 월 예상 비용 범위 (월세 + 관리비, 주 단위는 4.3배) | 이메일 인증 |
-| `jeonseMax` | Integer | N | - | 전세금 상한 | 이메일 인증 |
-| `stayPriceMax` | Integer | N | - | 숙박비 상한 | 이메일 인증 |
-| `landmarks` | String (쉼표 구분) | N | - | 숙대 기준 위치 코드 (`app_settings.campus_landmarks`) | 이메일 인증 |
-| `neighborhoods` | String (쉼표 구분) | N | - | 동네 이름 | 이메일 인증 |
-| `moveInBy` | Date | N | - | 이 날짜까지 입주 가능 (즉시 입주 포함) | 이메일 인증 |
-| `period` | Enum | N | - | `SHORT_STAY`(1~29일) / `SHORT_TERM`(30~183일) / `LONG` | 이메일 인증 |
-| `features` | String (쉼표 구분) | N | - | `WOMEN_ONLY`, `PET_OK`, `ELEVATOR`, `PARKING`, `SECURITY`, `FULL_OPTION` (모두 만족) | 이메일 인증 |
-| `roomStructure` | Enum | N | - | `OPEN` / `SEPARATED` / `DUPLEX` (원룸) | 이메일 인증 |
-| `availableOnly` | Boolean | N | false | 거래가능·구하는 중만 | 이메일 인증 |
+| `sort` | Enum | N | `LATEST` | `LATEST` / `PRICE_ASC` / `FAVORITES` | 인증 회원 |
+| `q` | String | N | - | 키워드 2~30자. 제목·본문·동네·하숙 이름 부분 일치 (`pg_trgm`) | 인증 회원 |
+| `priceType` | Enum | N | - | `MONTHLY` / `JEONSE` / `STAY` | 인증 회원 |
+| `depositMax` | Integer | N | - | 보증금 상한 (만 원) | 인증 회원 |
+| `monthlyCostMin` / `monthlyCostMax` | Integer | N | - | 월 예상 비용 범위 (월세 + 관리비, 주 단위는 4.3배) | 인증 회원 |
+| `jeonseMax` | Integer | N | - | 전세금 상한 | 인증 회원 |
+| `stayPriceMax` | Integer | N | - | 숙박비 상한 | 인증 회원 |
+| `landmarks` | String (쉼표 구분) | N | - | 숙대 기준 위치 코드 (`app_settings.campus_landmarks`) | 인증 회원 |
+| `neighborhoods` | String (쉼표 구분) | N | - | 동네 이름 | 인증 회원 |
+| `moveInBy` | Date | N | - | 이 날짜까지 입주 가능 (즉시 입주 포함) | 인증 회원 |
+| `period` | Enum | N | - | `SHORT_STAY`(1~29일) / `SHORT_TERM`(30~183일) / `LONG` | 인증 회원 |
+| `features` | String (쉼표 구분) | N | - | `WOMEN_ONLY`, `PET_OK`, `ELEVATOR`, `PARKING`, `SECURITY`, `FULL_OPTION` (모두 만족) | 인증 회원 |
+| `roomStructure` | Enum | N | - | `OPEN` / `SEPARATED` / `DUPLEX` (원룸) | 인증 회원 |
+| `availableOnly` | Boolean | N | false | 거래가능·구하는 중만 | 인증 회원 |
 
 도보 시간·거리 파라미터는 없다 (EX-005). 알 수 없는 파라미터는 무시하고, 값이 잘못되면 400 `VALIDATION_ERROR`.
 
@@ -678,7 +676,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
   "error": {
     "code": "VERIFICATION_REQUIRED",
     "message": "학교 메일 인증을 하면 검색과 필터를 쓸 수 있어요",
-    "requiredLevel": "EMAIL_VERIFIED",
+    "requiredLevel": "VERIFIED",
     "details": []
   }
 }
@@ -809,7 +807,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 | 상황 | 상태 | `code` | 예시 `details` / 비고 |
 |------|------|--------|----------------------|
 | 필수 누락·범위 | 400 | `VALIDATION_ERROR` | `{ "field": "photos", "message": "화장실 사진을 1장 이상 올려 주세요" }` |
-| 학생증 인증 전 | 403 | `VERIFICATION_REQUIRED` | `requiredLevel: MEMBER` |
+| 학교 메일 인증 전 | 403 | `VERIFICATION_REQUIRED` | `requiredLevel: MEMBER` |
 | 재인증 미완료 | 403 | `VERIFICATION_REQUIRED` | `requiredLevel: MEMBER`, `details: [{ "field": "reason", "message": "REVERIFY" }]` |
 | 판매 3건 초과 | 409 | `POST_LIMIT_EXCEEDED` | "공개 중인 판매 글은 3개까지예요. 다른 글을 거래완료로 바꾸거나 삭제해 주세요" |
 | 구함 1건·단기숙박 1건 초과 | 409 | `POST_LIMIT_EXCEEDED` | `details`에 한도 종류 |
@@ -888,8 +886,8 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 
 | 항목 | 내용 |
 |------|------|
-| **설명** | `@sookmyung.ac.kr` 메일로 6자리 인증번호를 보내고 확인한다. 성공하면 `EMAIL_VERIFIED` |
-| **인증** | 로그인 (`UNVERIFIED`) |
+| **설명** | `@sookmyung.ac.kr` 메일로 6자리 인증번호를 보내고 확인한다. 성공하면 바로 `MEMBER`(정회원, DEC-016). 학기 재인증(FR-005)도 같은 API로 하며, 이때는 가입 때 연결한 `users.school_email`만 받는다 |
+| **인증** | 로그인 (`UNVERIFIED`는 가입 인증, `MEMBER`·`RESTRICTED`는 재인증) |
 | **관련 요구사항** | FR-001, AC-001-3·4, NFR-004 |
 
 #### 발송 Request Body
@@ -921,7 +919,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 ```
 
 ```json
-{ "success": true, "data": { "status": "EMAIL_VERIFIED", "next": "STUDENT_ID_VERIFICATION" } }
+{ "success": true, "data": { "status": "MEMBER", "nextReverifyDue": "2027-03-31" } }
 ```
 
 #### 실패
@@ -930,6 +928,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 |------|------|--------|------|
 | 학교 메일 아님 | 400 | `SCHOOL_EMAIL_REQUIRED` | "숙명여대 메일(@sookmyung.ac.kr)만 쓸 수 있어요" |
 | 이미 다른 계정에 연결 | 409 | `EMAIL_ALREADY_USED` | 1이메일 1계정 |
+| 재인증인데 연결된 메일과 다름 | 400 | `VALIDATION_ERROR` | "가입할 때 인증한 학교 메일로 다시 인증해 주세요" |
 | 60초 안에 재발송 | 429 | `RESEND_TOO_SOON` | `retryAfter` |
 | 인증번호 불일치 | 400 | `INVALID_CODE` | `details: [{ "field": "code", "message": "인증번호가 맞지 않아요 (남은 횟수 3회)" }]` |
 | 만료·재발송 전 번호 | 400 | `CODE_EXPIRED` | "인증번호가 만료됐어요. 다시 받아 주세요" |
@@ -1038,7 +1037,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 
 | 항목 | 내용 |
 |------|------|
-| **인증** | 이메일 인증 회원 이상 (비회원·인증 전은 403 `VERIFICATION_REQUIRED`, 화면은 S1-a·S3 안내) |
+| **인증** | 인증 회원 (비회원·인증 전은 403 `VERIFICATION_REQUIRED`, 화면은 S1-a 안내) |
 | **관련 요구사항** | FR-013, FR-010, FR-024, AC-010-1~3, AC-013-1~4 |
 | **조회 수** | 같은 사용자 하루 1회만 (DB `post_views`), 본인 글 제외 |
 
@@ -1094,7 +1093,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 
 | 항목 | 내용 |
 |------|------|
-| **인증** | 이메일 인증 (채팅 상대 신고는 정회원·참여자) |
+| **인증** | 인증 회원 (채팅 상대 신고는 참여자) |
 | **관련 요구사항** | FR-018, AC-018-1·2, AC-015-6 |
 | **Rate Limit** | 사용자당 10회/일 |
 
@@ -1160,7 +1159,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 | `KAKAO_CODE_INVALID` | 400 | 카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요 | |
 | `SIGNUP_BLOCKED` | 403 | 지금은 이 카카오 계정으로 가입할 수 없어요 | 탈퇴 30일·영구 정지 |
 | `ALREADY_REGISTERED` | 409 | 이미 가입한 계정이에요 | |
-| `VERIFICATION_REQUIRED` | 403 | (단계별) 학교 메일 인증을 하면 … / 학생 인증을 마치면 … | `requiredLevel` 포함 |
+| `VERIFICATION_REQUIRED` | 403 | (단계별) 학교 메일 인증을 하면 … / 재인증하면 다시 … | `requiredLevel` 포함 |
 | `ACCOUNT_SUSPENDED` | 403 | {날짜}까지 이용이 정지됐어요 | `details`에 종료 시각 |
 | `ACCOUNT_WITHDRAWN` | 401 | 탈퇴한 계정이에요 | |
 | `ADMIN_ONLY` | 403 | 접근할 수 없어요 | |
@@ -1191,7 +1190,6 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 | `EMAIL_ALREADY_USED` | 409 | 이미 다른 계정에서 인증한 메일이에요 | |
 | `RESEND_TOO_SOON` | 429 | {N}초 후에 다시 받을 수 있어요 | 60초 |
 | `CODE_LOCKED` | 429 | 30분 후에 다시 시도해 주세요 | 5회 실패 |
-| `VERIFICATION_ALREADY_PENDING` | 409 | 검수 중이에요. 결과를 알려드릴게요 | 대기 중 재제출 |
 | `POST_NOT_FOUND` | 404 | 삭제됐거나 볼 수 없는 글이에요 | |
 | `POST_LIMIT_EXCEEDED` | 409 | 공개 중인 판매 글은 3개까지예요 … | 구함 1·단기숙박 1 |
 | `INVALID_STATUS_TRANSITION` | 409 | 이 상태로는 바꿀 수 없어요 | 완료 24시간 지나 되돌리기 등 (AC-012-3) |
@@ -1245,7 +1243,6 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 | `GET /users/nickname-availability` | 30회/분 | IP | |
 | `POST /verifications/email-codes` | 60초 간격, 5회/시간, 10회/일 | 회원 + 이메일 | FR-001 (60초), 메일 폭탄 |
 | `POST /verifications/email-codes/verify` | 5회 실패 시 30분 잠금 | 이메일 | AC-001-4 |
-| `POST /verifications` | 5회/일 | 회원 | |
 | `POST /posts` | 10회/시간, 30회/일 | 회원 | 도배 |
 | `PATCH /posts/{id}` | 30회/시간 | 회원 | |
 | `POST /uploads/photos` | 60장/시간 | 회원 | 저장소 비용 |
@@ -1288,7 +1285,7 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 | 필수 파라미터 추가 | `POST /posts`에 새 필수 항목 |
 | 열거형 값 삭제·의미 변경 | `post_category` 값 제거 |
 | 오류 코드 변경 | `POST_LIMIT_EXCEEDED` 이름 변경 |
-| 권한 강화 | 이메일 인증 → 정회원으로 상향 |
+| 권한 강화 | 인증 회원 → 정회원(`MEMBER`)만으로 상향 |
 
 ### 8.3 Non-Breaking Change (하위 호환)
 
@@ -1305,6 +1302,7 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 | 날짜 | 버전 | 변경 유형 | 내용 |
 |------|------|-----------|------|
 | 2026-11-26 | v1 (초안) | 신규 | 최초 설계 |
+| 2026-12-07 | v1 (초안) | 삭제·변경 | 학생증 인증 API 삭제, `requiredLevel` `EMAIL_VERIFIED` → `VERIFIED` (DEC-016). 아직 출시 전이라 호환 문제 없음 |
 
 ---
 
@@ -1325,7 +1323,7 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 |------|------|
 | 도구 | Bruno (컬렉션을 저장소 `api-collection/`에 텍스트로 저장) |
 | 환경 변수 | `baseUrl`, `accessToken`은 Bruno의 로컬 환경 파일(`.env`)에만 두고 **저장소에 올리지 않는다** (`.gitignore`의 `.env*`) |
-| 자동 테스트 | 권한 단계별(비회원·인증 전·이메일 인증·정회원·권한 제한·정지·관리자) 호출 결과를 Vitest 통합 테스트로 검사 (SAD 4.3) |
+| 자동 테스트 | 권한 단계별(비회원·인증 전·정회원·권한 제한·정지·관리자) 호출 결과를 Vitest 통합 테스트로 검사 (SAD 4.3) |
 
 ### C. 미결 사항
 
@@ -1345,9 +1343,9 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 |----|-----|
 | FR-001 | `POST /auth/kakao`, `POST /auth/signup`, `GET /users/nickname-availability`, `POST /verifications/email-codes`, `…/verify` |
 | FR-002 | `POST /auth/kakao`, `POST /auth/refresh`, `POST /auth/logout`, `DELETE /users/me` |
-| FR-003 | `POST /verifications`, `GET /verifications/me`, `POST /admin/verifications/{id}/approve·reject` |
+| ~~FR-003~~ | 삭제 (DEC-016) |
 | FR-004 | 2.4 인가 규칙 (모든 API) |
-| FR-005 | `POST /verifications` (`kind: REVERIFY`), 내부 작업 재인증 안내·만료 |
+| FR-005 | `POST /verifications/email-codes`, `…/verify` (재인증), `GET /verifications/me`, 내부 작업 재인증 안내·마감 |
 | FR-006 | `GET /posts`, `GET /posts/count` |
 | FR-007·008·009·010 | `POST·PATCH·DELETE /posts`, `PUT /drafts/me`, `POST /uploads/photos`, `POST /addresses/resolve`, `GET /settings/public` |
 | FR-011 | `POST·PATCH·DELETE /posts` (`type: WANTED`) |

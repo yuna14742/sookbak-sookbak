@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |------|------|
 | **프로젝트명** | 숙박숙박 (SookbakSookbak) |
-| **문서 번호** | SAD-SOOKBAK-v0.1 |
-| **문서 버전** | v0.1 (초안) |
+| **문서 번호** | SAD-SOOKBAK-v0.3 |
+| **문서 버전** | v0.3 (초안) |
 | **작성일** | 2026-11-26 |
 | **작성자** | 이유나 (기획) / Claude (초안 작성 지원) |
 | **승인자** | 이유나 (기획 책임자) |
@@ -51,6 +51,7 @@
 
 | 버전 | 날짜 | 작성자 | 변경 내용 |
 |------|------|--------|-----------|
+| v0.3 | 2026-12-07 | 이유나 / Claude | 학생 인증을 숙명 학교 메일 하나로 줄임(DEC-016): `verification-docs` 비공개 버킷·학생증 원본 처리·`VerificationReviewed` 이벤트·졸업 1년 만료 작업 삭제, 인증 단계 `UNVERIFIED → MEMBER` |
 | v0.1 | 2026-11-26 | 이유나 / Claude | 초안 작성. 앱 구현 방식(DEC-010)을 Next.js 모바일 웹앱(PWA)으로 결정(ADR-001, 이유나 2026-11-26 승인, 앱 포장은 나중에 검토), 백엔드 Next.js Route Handlers + Supabase(ADR-002), 카카오 로그인 + 자체 토큰(ADR-003), 비밀 정보 관리 규칙(4.5) |
 | v1.0 | [미정] | 이유나 | G2 검토 후 최종 승인 |
 
@@ -70,7 +71,7 @@
 | OCR | 사진 속 글자 인식. 채팅 사진의 계좌번호 검사에 쓴다 |
 | 아웃박스 | 보낼 알림을 먼저 DB에 쓰고 별도 작업이 읽어 발송하는 방식 |
 | 환경 변수 | 코드 밖에서 주입하는 설정값. API 키 등 비밀값은 여기에만 둔다 |
-| 인증 단계 | `UNVERIFIED`(인증 전) → `EMAIL_VERIFIED`(학교 메일) → `MEMBER`(학생증, 정회원). [DB 설계서 4.2](데이터베이스설계서.md#42-열거형-enum-값-정의) |
+| 인증 단계 | `UNVERIFIED`(인증 전) → `MEMBER`(학교 메일 인증, 정회원) ↔ `RESTRICTED`(재인증 미완료). 학생증 인증 없음 (DEC-016). [DB 설계서 4.2](데이터베이스설계서.md#42-열거형-enum-값-정의) |
 
 ---
 
@@ -123,9 +124,8 @@
 graph TB
     subgraph "사용자"
         GUEST["비회원·인증 전 회원<br/>(목록 구경)"]
-        EMAIL["이메일 인증 회원<br/>(상세·찜·검색·관심 조건)"]
-        MEMBER["정회원<br/>(글쓰기·채팅)"]
-        ADMIN["관리자<br/>(인증·신고 검수)"]
+        MEMBER["정회원<br/>(학교 메일 인증, 모든 기능)"]
+        ADMIN["관리자<br/>(신고 처리·제재)"]
     end
 
     SYS["숙박숙박<br/>(앱·웹·API·관리자 화면)"]
@@ -181,7 +181,7 @@ graph TB
 
     subgraph "Supabase (서울 리전 ap-northeast-2)"
         PG[("PostgreSQL 15<br/>RLS·pg_trgm·pg_cron")]
-        ST[("Storage<br/>post-photos(공개)·chat-photos(공개, 추측 불가 경로)<br/>verification-docs(비공개)")]
+        ST[("Storage<br/>post-photos(공개)·chat-photos(공개, 추측 불가 경로)")]
         RT["Realtime<br/>(WSS, 채팅 메시지 구독)"]
         CRON["pg_cron + pg_net<br/>(매분·매일 작업 호출)"]
     end
@@ -208,7 +208,7 @@ graph TB
 | 미들웨어 | Access Token 확인 후 요청에 사용자 정보 첨부, 관리자 경로 차단, 보안 헤더 | Next.js Middleware | 내부 |
 | 내부 작업 API | 재인증·만료·자동 숨김·파기 배치, 푸시 발송, 관심 매물 묶음 발송 | Route Handlers (공개 경로 아님, `CRON_SECRET` 필요) | HTTPS |
 | PostgreSQL | 영속 데이터, 제약조건, RLS | Supabase Postgres 15 | TCP(SSL) |
-| Storage | 매물·채팅 사진(리사이즈본), 학생증 원본(비공개, 처리 즉시 삭제) | Supabase Storage + CDN | HTTPS |
+| Storage | 매물·채팅 사진(리사이즈본) | Supabase Storage + CDN | HTTPS |
 | Realtime | 채팅 메시지 실시간 전달 (DB 변경 구독, RLS 적용) | Supabase Realtime | WSS |
 | pg_cron | 정해진 시각에 내부 작업 API 호출 | pg_cron + pg_net | HTTPS |
 
@@ -220,7 +220,7 @@ Next.js 애플리케이션 내부 모듈 구성이다. 화면(Presentation) → 
 graph TB
     subgraph "Presentation (src/app)"
         PAGES["(main) 화면<br/>홈·상세·글쓰기·찜·채팅·마이"]
-        AUTHP["(auth) 화면<br/>카카오 시작·학교 메일·학생증"]
+        AUTHP["(auth) 화면<br/>카카오 시작·학교 메일 인증"]
         ADMINP["admin 화면<br/>인증·신고 대기열·제재"]
         UI["components/ui<br/>DESIGN.md 컴포넌트"]
     end
@@ -231,7 +231,7 @@ graph TB
 
     subgraph "Domain Services (src/server/modules)"
         AUTH["auth<br/>카카오 OAuth·토큰·세션"]
-        VER["verification<br/>학교 메일·학생증·재인증"]
+        VER["verification<br/>학교 메일 인증·재인증"]
         POL["policy<br/>인증 단계별 권한 (FR-004)"]
         POST["posts<br/>판매·구함·가격 표기·위치·상태"]
         MEDIA["media<br/>사진 EXIF 제거·리사이즈"]
@@ -295,7 +295,7 @@ graph TB
 | 모듈 | 책임 | 관련 FR | 핵심 규칙 |
 |------|------|---------|-----------|
 | `auth` | 카카오 인가 코드 교환, 회원 조회·가입, Access/Refresh 토큰 발급·로테이션, 로그아웃, 탈퇴(카카오 연결 끊기) | FR-001, FR-002 | 카카오 토큰 저장 안 함 |
-| `verification` | 학교 메일 인증번호 발송·확인·잠금, 학생증 제출, 관리자 승인·반려(원본 즉시 삭제), 재인증 일정 | FR-001, FR-003, FR-005, FR-019 | 상태 전이는 이 모듈만 |
+| `verification` | 학교 메일 인증번호 발송·확인·잠금(성공 시 바로 정회원), 학기 재인증 일정 | FR-001, FR-005 | 상태 전이는 이 모듈만 |
 | `policy` | 사용자 상태 → 허용 동작 판단, 403 응답에 `requiredLevel` | FR-004 | 화면·API 공통 권한 표 하나 |
 | `posts` | 판매·구함 CRUD, 분류별 검증, 가격 계산·표기 문자열, 위치(동네·숙대 기준 위치·표시 중심), 거래 상태, 한도, 임시 저장, 조회 수 | FR-006~013, FR-024 | 주소·좌표는 응답에 넣지 않음 |
 | `media` | 사진 업로드: 형식·크기 검사, EXIF 제거, 목록용·상세용 WebP 생성 | FR-007, FR-015 | `sharp`는 메타데이터를 기본으로 지움 |
@@ -305,7 +305,7 @@ graph TB
 | `notifications` | 알림 행 생성(아웃박스), 설정·야간·묶음 규칙, FCM 발송, 실패 토큰 정리 | FR-020 | 인앱 목록에는 항상 남김 |
 | `interest` | 관심 조건 CRUD, 글 공개·가격 인하 시 매칭 | FR-021 | 같은 글 1회, 10분 3건 묶음 |
 | `settings` | `app_settings` 읽기(1분 메모리 캐시)·관리자 수정 | FR-010-5 | |
-| `audit` | 감사 로그 기록 | NFR-006 | 토큰·인증번호·학번 원문 금지 |
+| `audit` | 감사 로그 기록 | NFR-006 | 토큰·인증번호 원문 금지 |
 | `rate-limit` | 사용자·IP별 요청 제한 | NFR-004 | API 설계서 7장 수치 |
 
 ---
@@ -388,7 +388,7 @@ graph TB
 | 주 DB | PostgreSQL 15 (Supabase, 서울) | [DB 설계서](데이터베이스설계서.md) |
 | 검색 | PostgreSQL `pg_trgm` | 글 수백~수천 건 규모라 별도 검색 엔진 불필요 |
 | 캐시 | 별도 캐시 서버 없음 | 목록 응답은 CDN·메모리 캐시 짧게(6.1). Redis는 NFR-002 미달 시 검토 |
-| 파일 | Supabase Storage + CDN | 공개 버킷(사진 리사이즈본), 비공개 버킷(학생증 원본) |
+| 파일 | Supabase Storage + CDN | 공개 버킷(사진 리사이즈본) |
 | 실시간 | Supabase Realtime | 채팅 메시지 INSERT 구독, RLS로 참여자만 |
 | 예약 작업 | pg_cron + pg_net | Vercel 무료 플랜 cron은 하루 1회 제한이라 매분 작업에 쓰지 않음 |
 
@@ -538,7 +538,7 @@ sookbak-sookbak/
 ├── src/
 │   ├── app/                   # 화면 + API (App Router)
 │   │   ├── (main)/            # 홈·상세·글쓰기·찜·채팅·마이
-│   │   ├── (auth)/            # 카카오 시작·학교 메일·학생증
+│   │   ├── (auth)/            # 카카오 시작·학교 메일 인증
 │   │   ├── admin/             # 관리자 화면
 │   │   └── api/
 │   │       ├── v1/            # 공개 REST API
@@ -591,7 +591,7 @@ sookbak-sookbak/
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | **서버 전용** | FCM 발송 |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `…_PROJECT_ID`, `…_MESSAGING_SENDER_ID`, `…_APP_ID`, `…_VAPID_KEY` | 공개 가능 | 웹 푸시 토큰 발급 (화면·서비스 워커). 공개 값이지만 저장소에는 올리지 않고 환경 변수로 넣는다 |
 | `GOOGLE_VISION_API_KEY` | **서버 전용** | OCR |
-| `IDENTIFIER_HASH_SECRET` | **서버 전용** | 학번·이메일·카카오 회원번호 HMAC (DB 설계서 `banned_identifiers`) |
+| `IDENTIFIER_HASH_SECRET` | **서버 전용** | 학교 이메일·카카오 회원번호 HMAC (DB 설계서 `banned_identifiers`) |
 | `EMAIL_CODE_HASH_SECRET` | **서버 전용** | 인증번호 HMAC |
 | `CRON_SECRET` | **서버 전용** | 내부 작업 API 호출 확인 |
 | `SENTRY_DSN` | 공개 | 오류 추적 (DSN은 공개 가능) |
@@ -697,7 +697,7 @@ Next.js(App Router)로 모바일 우선 웹앱을 만들고 PWA(홈 화면 추�
 | **결정일** | 2026-11-26 |
 | **결정자** | 이유나 / Claude |
 
-**컨텍스트**: 로그인은 카카오(DEC-009 확정). 카카오에서는 회원번호만 받고, 카카오 토큰은 저장하지 않으며, 로그인 유지는 숙박숙박 토큰으로 한다(FR-002, NFR-004). 인증 단계(학교 메일·학생증)는 우리 DB가 판단한다.
+**컨텍스트**: 로그인은 카카오(DEC-009 확정). 카카오에서는 회원번호만 받고, 카카오 토큰은 저장하지 않으며, 로그인 유지는 숙박숙박 토큰으로 한다(FR-002, NFR-004). 인증 단계(학교 메일 인증 여부, 재인증 기한)는 우리 DB가 판단한다.
 
 **결정**:
 1. 앱이 카카오 인가 화면으로 보내고(state 값 포함), 돌아온 인가 코드를 `POST /api/v1/auth/kakao`로 서버에 보낸다.
@@ -762,7 +762,6 @@ Next.js(App Router)로 모바일 우선 웹앱을 만들고 PWA(홈 화면 추�
 |------|------|
 | 화면·정적 파일 | Vercel Edge Network |
 | 사진 | Supabase Storage 공개 버킷 CDN (경로: `post-photos/{yyyy}/{mm}/{uuid}_{thumb|detail}.webp`) |
-| 학생증 원본 | CDN 미사용, 비공개 버킷, 관리자 화면에서 60초 서명 URL로만 열람 |
 
 #### 데이터베이스 최적화
 
@@ -806,7 +805,7 @@ sequenceDiagram
 | 인증 | OAuth 위변조·CSRF | state 검증, 서버에서 카카오 확인, Refresh 쿠키 SameSite=Lax + 경로 한정 + `X-Requested-With` 헤더 확인 |
 | 토큰 탈취 | Refresh 재사용 | 로테이션 + 계열 재사용 감지 시 계열 전체 폐기, Access 1시간 |
 | 인가 | 권한 우회 (직접 API 호출) | 모든 Route Handler 첫 줄에서 `policy.require(level)` (AC-004-4) |
-| 데이터 노출 | 주소·학번·이메일 유출 | 응답 DTO 분리, 위치 비공개 테이블, 학번 해시 |
+| 데이터 노출 | 주소·이메일 유출 | 응답 DTO 분리, 위치 비공개 테이블, 식별자 해시 |
 | 입력 | XSS·SQL 주입 | React 기본 이스케이프, 본문은 텍스트로만 렌더링(HTML 미허용), 파라미터 바인딩, Zod 검증 |
 | 파일 | 악성 파일·위치 노출 | MIME·크기 검사, `sharp`로 다시 인코딩(EXIF 제거), 원본 저장 안 함 |
 | 남용 | 인증번호 폭탄·도배 | 요청 제한 (API 설계서 7장), 인증번호 60초·5회 잠금 |
@@ -821,7 +820,7 @@ sequenceDiagram
 | 네트워크 | Vercel·Supabase | TLS, DDoS 기본 방어 |
 | 애플리케이션 | 미들웨어·Route Handler | 토큰 검증, 권한 검사, 입력 검증, 요청 제한 |
 | 데이터 | PostgreSQL | RLS(클라이언트 직접 접근 차단), CHECK·UNIQUE 제약 |
-| 저장소 | Supabase Storage | 학생증 비공개 버킷 + 처리 즉시 삭제, 사진 경로는 UUID |
+| 저장소 | Supabase Storage | 사진 경로는 UUID (학생증은 받지 않음) |
 
 #### 데이터 암호화
 
@@ -830,8 +829,7 @@ sequenceDiagram
 | 전송 | TLS 1.2 이상 |
 | 저장 (DB·파일) | Supabase 기본 디스크 암호화 (AES-256) |
 | Refresh Token·인증번호 | SHA-256 / HMAC 해시만 저장 |
-| 학번·차단용 식별자 | HMAC-SHA256 (`IDENTIFIER_HASH_SECRET`) |
-| 학생증 원본 | 비공개 버킷, 처리 즉시 삭제, 백업 제외 |
+| 차단용 식별자 (카카오 회원번호·학교 메일) | HMAC-SHA256 (`IDENTIFIER_HASH_SECRET`) |
 
 ### 6.3 확장성 (Scalability)
 
@@ -923,8 +921,8 @@ sequenceDiagram
 | 작업 | 시각 (KST) | 내용 | 관련 FR |
 |------|-----------|------|---------|
 | `push` | 매분 | 대기 푸시·메일 발송, 08:00에 야간 지연분 발송 | FR-020, FR-021 |
-| `daily-visibility` | 매일 00:00 | 거래완료·구함완료 30일 숨김, 재인증 마감 다음 날 권한 제한 + 글 비공개, 졸업 1년 만료, 7일 정지 해제 | FR-005, FR-012, FR-019 |
-| `daily-reminders` | 매일 09:00 | 재인증 안내(기간 시작일·마감 7일 전·1일 전), 졸업 만료 30·7일 전, 방치 글(60일)·구함 글(입주 희망일 + 14일) 확인 알림, 무응답 7일 숨김 | FR-005, FR-011, FR-012 |
+| `daily-visibility` | 매일 00:00 | 거래완료·구함완료 30일 숨김, 재인증 마감 다음 날 권한 제한 + 글 비공개, 7일 정지 해제 | FR-005, FR-012, FR-019 |
+| `daily-reminders` | 매일 09:00 | 재인증 안내(기간 시작일·마감 7일 전·1일 전), 방치 글(60일)·구함 글(입주 희망일 + 14일) 확인 알림, 무응답 7일 숨김 | FR-005, FR-011, FR-012 |
 | `daily-purge` | 매일 00:30 | 보존 기간 지난 데이터 파기 (DB 설계서 7.5) | SRS 6.3 |
 | `hourly-cleanup` | 매시 | 요청 제한 카운터·만료 업로드 정리 | - |
 | `weekly-kpi` | 월요일 03:00 | KPI 집계 (문의 비율, 거래완료 비율, 신고 숨김 비율) | FR-024 |
@@ -954,7 +952,7 @@ sequenceDiagram
 | `PostPriceCut` | 가격 인하 수정 | "가격 인하" 3일 표시, 찜한 사용자 알림(하루 1회), 새로 일치한 관심 조건 1회 알림 |
 | `PostStatusChanged` | 예약중·거래완료 | 찜한 사용자 알림, 채팅방 시스템 메시지 |
 | `MessageSent` | 채팅 메시지 저장 | Realtime 전달(자동), 상대가 방을 안 보고 있으면 푸시(1분 묶음) |
-| `VerificationReviewed` | 학생증 승인·반려 | 원본 삭제, 상태 전이, 알림, 재인증 승인 시 비공개 글 재공개 |
+| `MemberVerified` | 학교 메일 인증·재인증 성공 | 상태 전이(`MEMBER`), 다음 재인증일 갱신, 권한 제한이었으면 비공개 글 재공개 |
 | `ReportThresholdReached` | 신고 3건 | 글 숨김, 작성자 알림, 관리자 대기열 맨 위 |
 | `UserSanctioned` | 정지·영구 정지 | 세션 폐기, 글 비공개·숨김, 관심 조건 알림 중지, 영구 정지 시 식별자 차단 등록 |
 | `UserWithdrew` | 탈퇴 | 카카오 연결 끊기, 세션 폐기, 글 숨김, 식별자 30일 차단 |

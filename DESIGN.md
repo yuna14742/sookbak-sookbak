@@ -487,7 +487,7 @@ components:
 
 다방에서 가져오는 것은 **매물 카드의 정보 구성과 시각 언어**입니다. 가격만 18px 굵게, 나머지 정보는 14px 보통 굵기로 회색 단계만 바꿔 위계를 만들고, 흰 캔버스와 1px 회색 헤어라인으로 면을 나누며, 파랑은 "선택됨"과 "누를 수 있음"에만 씁니다. 화면 구조(상단 바, 분류 탭, 필터 칩 줄, 카드 피드, 떠 있는 글쓰기 버튼, 하단 탭 바)는 당근마켓 방식을 따릅니다.
 
-숙박숙박만의 요소는 네 가지입니다. (1) 다방 블루 `#326CF9` 자리에 숙명여대 공식 **Sookmyung Royal Light Blue `#0072CE`**와 하늘색 틴트로 만든 **파랑·하늘 팔레트**. 주황·노랑은 쓰지 않습니다. (2) 위치는 도보 시간 대신 **동네 이름 + 숙대 기준 위치**("청파동 · 도서관 후문 근처")로 표시. (3) **학생 인증 단계에 따라 버튼이 잠기는 UI**. 비회원은 목록만 구경하고, 이메일 인증 회원은 글 상세·찜·검색까지, 학생증 인증을 마친 정회원만 `+ 글쓰기`와 `채팅하기`를 쓸 수 있습니다. (4) 찜 아이콘은 하트 대신 **눈송이 결정** 모양입니다. 숙대생을 부르는 이름 "눈송이"에서 가져왔습니다.
+숙박숙박만의 요소는 네 가지입니다. (1) 다방 블루 `#326CF9` 자리에 숙명여대 공식 **Sookmyung Royal Light Blue `#0072CE`**와 하늘색 틴트로 만든 **파랑·하늘 팔레트**. 주황·노랑은 쓰지 않습니다. (2) 위치는 도보 시간 대신 **동네 이름 + 숙대 기준 위치**("청파동 · 도서관 후문 근처")로 표시. (3) **숙대생만 들어오는 문**. 비회원은 목록만 구경하고, 숙명 학교 메일로 인증한 정회원은 글 상세·찜·검색·`+ 글쓰기`·`채팅하기`를 모두 씁니다. 학기 재인증을 놓친 회원에게만 글쓰기·채팅 버튼이 자물쇠로 잠깁니다. (4) 찜 아이콘은 하트 대신 **눈송이 결정** 모양입니다. 숙대생을 부르는 이름 "눈송이"에서 가져왔습니다.
 
 **Key Characteristics:**
 - 피드가 첫 화면입니다. 한 줄에 카드 하나, 무한 스크롤. 상단 바에서 `판매`(방 내놓기)와 `구함`(방 찾기) 목록을 바꿉니다.
@@ -778,11 +778,11 @@ Pretendard는 무료 오픈 폰트이므로 웹 폰트로 Pretendard Variable을
 
 **`fab-write`** — 휴대폰·태블릿 오른쪽 아래 떠 있는 `+ 글쓰기`(데스크톱은 `{component.desktop-header}`의 버튼). 높이 52px, `{rounded.pill}`, `{colors.primary}` 배경, 흰 `{typography.body-lg-strong}`, 패딩 0 × 20px, Floating button 그림자. 피드를 아래로 스크롤하면 "+" 아이콘만 남는 52px 원으로 줄어듭니다.
 - 누르면 `{component.bottom-sheet}`에서 `판매`("방을 내놓아요") / `구함`("방을 찾고 있어요") 중 고릅니다.
-- 학생증 미인증: `{component.fab-write-locked}` — 모양은 같고 "+" 앞에 작은 자물쇠 아이콘. 누르면 `{component.verify-gate-sheet}`. 비회원이 누르면 `{component.signup-gate-sheet}`.
+- 재인증 미완료(권한 제한): `{component.fab-write-locked}` — 모양은 같고 "+" 앞에 작은 자물쇠 아이콘. 누르면 `{component.verify-gate-sheet}`. 비회원·인증 전 회원이 누르면 `{component.signup-gate-sheet}`.
 
 ### Listing Detail
 
-화면 구성(PRD 7.5, 위 → 아래). 이메일 인증 회원부터 볼 수 있습니다.
+화면 구성(PRD 7.5, 위 → 아래). 학교 메일 인증을 마친 회원부터 볼 수 있습니다.
 1. 사진 캐러셀 (4:3, 화면 폭, 사진마다 `{component.photo-type-label}`). 스와이프 + 양옆 화살표 버튼(항상 보임, 44px) + ←·→ 키
 2. **`detail-author-row`** — 프로필 사진 40px 원 + 닉네임 `{typography.body-lg-strong}` + `{component.tag-verified}`, 아래 "가입 8개월 · 매물 2개" `{typography.caption}` `{colors.body-muted}`. 실명·학번은 보이지 않습니다.
 3. 제목 `{typography.page-title}`, 분류·올린 시각 `{typography.caption}`
@@ -798,7 +798,7 @@ Pretendard는 무료 오픈 폰트이므로 웹 폰트로 Pretendard Variable을
 섹션 사이는 24px + 8px 회색 띠.
 
 **`detail-bottom-bar`** — 화면 아래 고정, 높이 72px + safe area, Bottom bar 그림자. 왼쪽 눈송이 찜 아이콘 + 세로 구분선 + 가격 요약(`{typography.body-lg-strong}`, 아래 줄 관리비 `{typography.caption}`), 오른쪽 `{component.button-primary}` "채팅하기"(폭 140px).
-- 학생증 미인증: 버튼이 `{component.button-primary-locked}` — `{colors.primary-tint}` 배경 + `{colors.primary-ink}` 글자 + 자물쇠 아이콘 "인증하고 채팅하기". 누르면 `{component.verify-gate-sheet}`.
+- 재인증 미완료(권한 제한): 버튼이 `{component.button-primary-locked}` — `{colors.primary-tint}` 배경 + `{colors.primary-ink}` 글자 + 자물쇠 아이콘 "재인증하고 채팅하기". 누르면 `{component.verify-gate-sheet}`.
 - 내 매물: 버튼 자리에 `{component.button-outline}` "채팅 3개 보기"(채팅이 없으면 비활성 "아직 채팅이 없어요"), 오른쪽 위 메뉴에 수정·상태 변경·삭제.
 
 **`detail-side-card`** — 1024px 이상에서 `{component.detail-bottom-bar}`를 대신하는 오른쪽 카드. 폭 320px, 흰 배경, 1px `{colors.hairline}`, `{rounded.lg}`, 패딩 20px, 헤더 아래 24px에 sticky. 가격 `{typography.price-lg}` + 눈송이 찜, 관리비·월 예상 비용 `{typography.body}`, `{component.button-primary}` "채팅하기"(폭 100%, 잠김·내 매물 변형은 하단 바와 같음), 아래 공유·신고 `{component.text-link}`. 왼쪽 본문은 최대 640px.
@@ -810,12 +810,11 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 | 상태 | 목록 (판매/구함 전환·분류 탭) | 글 상세·찜·검색·필터 | `+ 글쓰기` | `채팅하기` |
 |---|---|---|---|---|
 | 비회원 (숙대생 아닌 일반인 포함) | 보임 | 누르면 `{component.signup-gate-sheet}` | 누르면 가입 안내 | — (상세를 못 엶) |
-| 이메일 인증 완료 | 보임 | 됨 | 자물쇠 표시, 누르면 인증 안내 | 자물쇠 표시, 누르면 인증 안내 |
-| 학생증 검수 대기 | 보임 | 됨 | 자물쇠, 안내에 "검수 중" | 자물쇠, 안내에 "검수 중" |
-| 학생증 인증 완료 (정회원) | 보임 | 됨 | 사용 가능 | 사용 가능 |
-| 재인증 미완료 · 졸업 1년 경과 | 보임 | 됨 | 자물쇠, 누르면 재인증 안내 | 기존 채팅은 읽기만, 새 채팅은 자물쇠 |
+| 인증 전 회원 (카카오 가입만) | 보임 | 누르면 `{component.signup-gate-sheet}`(학교 메일 인증) | 누르면 학교 메일 인증 안내 | — (상세를 못 엶) |
+| 학교 메일 인증 완료 (정회원) | 보임 | 됨 | 사용 가능 | 사용 가능 |
+| 재인증 미완료 (권한 제한) | 보임 | 됨 | 자물쇠, 누르면 재인증 안내 | 기존 채팅은 읽기만, 새 채팅은 자물쇠 |
 
-정회원은 재학생(졸업 예정자·대학원생 포함), 휴학생, 졸업 1년 이내 졸업생입니다.
+정회원은 숙명 학교 메일(`@sookmyung.ac.kr`)로 인증한 사람입니다(재학생·휴학생, 메일이 살아 있는 졸업생). 학생증 인증은 없습니다(DEC-016, 2026-12-07).
 
 **원칙:** 잠긴 버튼은 숨기지 않습니다. 같은 자리에 같은 모양으로 두고 자물쇠 아이콘만 더해, 무엇을 하면 열리는지 알 수 있게 합니다.
 
@@ -826,16 +825,15 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - 인증 전 회원(카카오 가입만 함)에게는 제목 "학교 메일로 인증하면 글을 볼 수 있어요", 버튼 `{component.button-primary}` "학교 메일 인증하기".
 - 시트를 연 화면(누르려던 카드·공유 링크)을 기억했다가 로그인·인증을 마치면 그 화면으로 돌아갑니다.
 
-**`verify-gate-sheet`** — 잠긴 버튼을 누르면 올라오는 바텀시트. `{rounded.sheet}` 위 모서리, 패딩 24px × 20px.
-- 제목 `{typography.page-title}` "학생증 인증 후 이용할 수 있어요"
-- 설명 `{typography.body}` `{colors.body}` "글쓰기와 채팅은 학생증 인증을 마친 눈송이만 할 수 있어요. 인증은 영업일 24시간 안에 끝나요."
-- 단계 표시 — `{component.verify-step-indicator}` 24px 원 세 개를 선으로 연결: ① 가입 ② 학교 메일(완료, `{colors.success}` 체크) ③ 학생증(현재, `{colors.primary}`). 가입·인증 화면(S1-b·S2·S3)과 같은 3단계로 맞춥니다.
-- 하단 `{component.button-primary}` "학생증 인증하기"(폭 100%) + `{component.text-link}` "다음에 할게요"
-- 검수 대기 중이면 제목 "학생증 확인 중이에요", 설명 "영업일 24시간 안에 알려드릴게요", 버튼 대신 `{component.verify-status-card}`(접수 시각, 예상 완료 시각).
+**`verify-gate-sheet`** — 재인증을 놓친 회원(권한 제한)이 잠긴 버튼을 누르면 올라오는 바텀시트. `{rounded.sheet}` 위 모서리, 패딩 24px × 20px.
+- 제목 `{typography.page-title}` "재인증하면 다시 글쓰기와 채팅을 할 수 있어요"
+- 설명 `{typography.body}` `{colors.body}` "학교 메일로 인증번호만 다시 확인하면 돼요 (1분). 기존 채팅방은 읽을 수 있어요."
+- 하단 `{component.button-primary}` "학교 메일로 재인증하기"(폭 100%) + `{component.text-link}` "닫기"
+- 단계 표시는 넣지 않습니다(한 번에 끝나는 일).
 
-**`verify-status-card`** — 마이 화면 맨 위의 인증 상태 카드. `{colors.surface-pearl}`, `{rounded.lg}`, 패딩 16px. 상태(정회원 / 검수 중 / 반려됨 / 재인증 필요) + 다음 재인증일("2027년 3월"). 반려됐으면 사유와 "다시 올리기" 버튼.
+**`verify-status-card`** — 마이 화면 맨 위의 인증 상태 카드. `{colors.surface-pearl}`, `{rounded.lg}`, 패딩 16px. 상태(정회원 / 재인증 필요 / 권한 제한) + 다음 재인증일("2027년 3월"). 재인증 필요·권한 제한이면 "재인증하기" 버튼.
 
-**인증 화면 (S2·S3)** — 한 화면에 한 가지 일. 위에 `{component.verify-step-indicator}` 단계 표시, `{typography.page-title}` 제목, `{component.text-input}`(학교 이메일·인증번호 6자리) 또는 사진 업로드 상자(점선 1px `{colors.border-input}`, `{rounded.lg}`, 높이 160px, 데스크톱은 끌어다 놓기도), 하단 고정 `{component.button-primary}`. 인증번호는 6칸처럼 보이는 입력칸 하나(`inputmode="numeric"`, `autocomplete="one-time-code"`)로 만들어 붙여넣기·자동 채우기가 되게 합니다. 남은 시간 "9:42"는 `{colors.body-muted}`, 1분 남으면 `{colors.danger}`.
+**인증 화면 (S1-b·S2)** — 한 화면에 한 가지 일. 위에 `{component.verify-step-indicator}` 2단계 표시(① 가입 ② 학교 메일), `{typography.page-title}` 제목, `{component.text-input}`(학교 이메일·인증번호 6자리), 하단 고정 `{component.button-primary}`. 메일 인증을 마치면 "이제 글쓰기와 채팅까지 모두 쓸 수 있어요"를 잠깐 보여 주고 누르려던 화면으로 돌아갑니다. 재인증은 같은 화면에서 단계 표시 없이 가입 때 메일로 번호만 다시 받습니다. 인증번호는 6칸처럼 보이는 입력칸 하나(`inputmode="numeric"`, `autocomplete="one-time-code"`)로 만들어 붙여넣기·자동 채우기가 되게 합니다. 남은 시간 "9:42"는 `{colors.body-muted}`, 1분 남으면 `{colors.danger}`.
 
 ### Forms (글쓰기)
 
@@ -856,10 +854,10 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 
 ### Buttons
 
-**`button-primary`** — 주요 액션("채팅하기", "학생증 인증하기", "학교 메일 인증하기", "매물 128개 보기", "올리기"). 버튼 이름은 누르면 일어나는 일로 씁니다("확인"·"예" 대신 "삭제하기"·"로그아웃"). `{colors.primary}` 배경, 흰 `{typography.body-strong}`, 높이 52px, 패딩 0 × 16px, `{rounded.md}`. 다방 "문자문의"(56px, 2px)보다 낮고 둥글게 바꿨습니다.
+**`button-primary`** — 주요 액션("채팅하기", "학교 메일 인증하기", "학교 메일로 재인증하기", "매물 128개 보기", "올리기"). 버튼 이름은 누르면 일어나는 일로 씁니다("확인"·"예" 대신 "삭제하기"·"로그아웃"). `{colors.primary}` 배경, 흰 `{typography.body-strong}`, 높이 52px, 패딩 0 × 16px, `{rounded.md}`. 다방 "문자문의"(56px, 2px)보다 낮고 둥글게 바꿨습니다.
 - 눌림: `{component.button-primary-pressed}` — `{colors.primary-pressed}`.
 - 비활성(입력이 덜 됨): `{component.button-primary-disabled}` — `{colors.divider-soft}` 배경, `{colors.placeholder}` 글자. 누르면 빠진 항목을 알려 줘야 하는 버튼은 `disabled` 대신 `aria-disabled`로 둡니다.
-- 잠김(인증 필요): `{component.button-primary-locked}` — `{colors.primary-tint}` 배경, `{colors.primary-ink}` 글자, 자물쇠 아이콘. 비활성과 달리 **누를 수 있고** 인증 안내를 엽니다.
+- 잠김(인증 필요): `{component.button-primary-locked}` — `{colors.primary-tint}` 배경, `{colors.primary-ink}` 글자, 자물쇠 아이콘. 비활성과 달리 **누를 수 있고** 재인증 안내를 엽니다. 재인증을 놓친 회원에게만 보입니다.
 - 포커스: `outline: 2px solid {colors.focus-ring}; outline-offset: 2px`(`:focus-visible`일 때만).
 - 호버(데스크톱): `{colors.primary-hover}`. 처리 중에는 버튼 안 스피너, 두 번 누름을 막습니다.
 
@@ -995,6 +993,20 @@ PRD 7.1의 권한표를 UI로 옮긴 부분입니다.
 - `{component.desktop-header}`, `{component.filter-panel}`, `{component.detail-side-card}`, `{component.modal}`은 다방 데스크톱 실측값이 아니라 기존 토큰으로 설계한 값입니다. 구현 후 실제 화면을 보고 폭을 조정할 수 있습니다.
 
 ## 변경 이력
+
+### 2026-12-07 — 학생 인증을 학교 메일 하나로 (DEC-016)
+
+요청: 2단계 인증은 학생들이 귀찮아서 쓰지 않을 것 같으니 숙명 메일 인증 하나로 줄이기. 화면 설계서 v0.3 3.1·S2·S3-a를 따릅니다.
+
+| 위치 | 변경 전 | 변경 후 |
+|---|---|---|
+| Overview (3) | 인증 단계(이메일 → 학생증)에 따라 버튼이 잠김 | 학교 메일 인증 = 정회원. 재인증을 놓친 회원만 잠김 |
+| Verification Gate 표 | 이메일 인증 / 학생증 검수 대기 / 정회원 / 재인증 미완료·졸업 1년 | 인증 전 회원 / 정회원(학교 메일) / 재인증 미완료 |
+| `verify-gate-sheet` | "학생증 인증 후 이용할 수 있어요", 3단계 표시, 검수 대기 변형 | 재인증 안내 하나("학교 메일로 재인증하기"), 단계 표시 없음 |
+| `verify-step-indicator` | 3단계 (가입·학교 메일·학생증) | 2단계 (가입·학교 메일) |
+| `verify-status-card` | 정회원 / 검수 중 / 반려됨 / 재인증 필요 | 정회원 / 재인증 필요 / 권한 제한 |
+| 잠긴 버튼 (`fab-write-locked`, `button-primary-locked`, 상세 하단 바) | 학생증 미인증 회원 | 재인증 미완료 회원만, 문구 "재인증하고 채팅하기" |
+| 인증 화면 | S2 학교 메일 + S3 사진·PDF 업로드 상자 | S2 하나 (업로드 상자 삭제) |
 
 ### 2026-12-07 — 사용성·오류 검토, 웹 먼저 출시
 
