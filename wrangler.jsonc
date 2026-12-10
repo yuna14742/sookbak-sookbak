@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "sookbak-sookbak",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	// 데이터: Cloudflare D1 (SQLite). 테이블은 migrations/, 데모 데이터는 seed.sql
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sookbak-sookbak",
+			"database_id": "2636039f-4ba6-4d7e-8c1b-a4596a11f1a6",
+			"migrations_dir": "migrations"
+		}
+	],
+	// 사진: Cloudflare R2. /api/photos/{key}로 내려준다
+	"r2_buckets": [
+		{
+			"binding": "PHOTOS",
+			"bucket_name": "sookbak-photos"
+		}
+	]
+}

@@ -6,10 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "db:setup:local": "wrangler d1 migrations apply sookbak-sookbak --local && wrangler d1 execute sookbak-sookbak --local --file seed.sql",
+    "db:migrate:remote": "wrangler d1 migrations apply sookbak-sookbak --remote",
+    "db:seed:remote": "wrangler d1 execute sookbak-sookbak --remote --file seed.sql"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@opennextjs/cloudflare": "^1.20.20",
     "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -22,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.172.1"
   }
 }
