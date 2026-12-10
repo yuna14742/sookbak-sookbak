@@ -16,9 +16,14 @@ export function toPublic(p: Post, viewerId?: string): PublicPost {
   const chatCount = [...d.rooms.values()].filter((r) => r.postId === p.id).length;
   const author = d.users.get(p.authorId)!;
   // 정확한 주소는 응답에 넣지 않는다 (ADR-005)
-  const rest = p.type === "SALE" ? (({ privateAddress: _omit, ...r }: SalePost) => r)(p) : p;
+  let rest: Omit<SalePost, "privateAddress"> | Post = p;
+  if (p.type === "SALE") {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { privateAddress, ...r } = p;
+    rest = r;
+  }
   return {
-    ...rest,
+    ...(rest as PublicPost),
     favoriteCount,
     chatCount,
     favorited: viewerId ? d.favorites.has(`${viewerId}:${p.id}`) : false,

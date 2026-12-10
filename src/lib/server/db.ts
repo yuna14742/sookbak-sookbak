@@ -27,7 +27,6 @@ interface Db {
   rooms: Map<string, ChatRoom>;
   messages: ChatMessage[];
   sessions: Map<string, string>; // sid → userId
-  pending: Map<string, string>; // 가입 대기: sid → kakaoId
   emailCodes: Map<string, EmailCode>; // userId → code
   reports: Report[];
   blocks: Set<string>; // `${blocker}:${blocked}`
@@ -53,11 +52,11 @@ const D = 24 * H;
 function seed(): Db {
   const now = Date.now();
   const users: User[] = [
-    { id: "u1", kakaoId: "demo-1", nickname: "청파동집주인", createdAt: now - 240 * D, schoolEmail: "snow1@sookmyung.ac.kr", verifiedAt: now - 20 * D, reverifyBy: nextReverifyDeadline(now) },
-    { id: "u2", kakaoId: "demo-2", nickname: "효창공원러버", createdAt: now - 90 * D, schoolEmail: "snow2@sookmyung.ac.kr", verifiedAt: now - 10 * D, reverifyBy: nextReverifyDeadline(now) },
-    { id: "u3", kakaoId: "demo-3", nickname: "눈송이23", createdAt: now - 30 * D, schoolEmail: "snow3@sookmyung.ac.kr", verifiedAt: now - 5 * D, reverifyBy: nextReverifyDeadline(now) },
+    { id: "u1", nickname: "청파동집주인", createdAt: now - 240 * D, schoolEmail: "snow1@sookmyung.ac.kr", verifiedAt: now - 20 * D, reverifyBy: nextReverifyDeadline(now) },
+    { id: "u2", nickname: "효창공원러버", createdAt: now - 90 * D, schoolEmail: "snow2@sookmyung.ac.kr", verifiedAt: now - 10 * D, reverifyBy: nextReverifyDeadline(now) },
+    { id: "u3", nickname: "눈송이23", createdAt: now - 30 * D, schoolEmail: "snow3@sookmyung.ac.kr", verifiedAt: now - 5 * D, reverifyBy: nextReverifyDeadline(now) },
     // 재인증 기한을 놓친 회원 (권한 제한 상태를 보여 주기 위한 데모 계정)
-    { id: "u4", kakaoId: "demo-4", nickname: "휴학중눈송이", createdAt: now - 400 * D, schoolEmail: "snow4@sookmyung.ac.kr", verifiedAt: now - 200 * D, reverifyBy: now - 3 * D },
+    { id: "u4", nickname: "휴학중눈송이", createdAt: now - 400 * D, schoolEmail: "snow4@sookmyung.ac.kr", verifiedAt: now - 200 * D, reverifyBy: now - 3 * D },
   ];
 
   const base = { body: "", views: 0, updatedAt: 0 };
@@ -152,7 +151,6 @@ function seed(): Db {
     rooms: new Map(),
     messages: [],
     sessions: new Map(),
-    pending: new Map(),
     emailCodes: new Map(),
     reports: [],
     blocks: new Set(),

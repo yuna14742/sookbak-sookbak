@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db, newId } from "@/lib/server/db";
 import { canBrowse, currentUser, fail, levelOf, requireUser } from "@/lib/server/auth";
 import { parseListQuery, queryPosts, toPublic } from "@/lib/server/posts";
-import { validateSale, validateWant, type SaleInput, type WantInput } from "@/lib/server/validate";
+import { validateSale, validateWant, type SaleInput, type WantInput } from "@/lib/validate";
 import { SALE_LIMIT } from "@/lib/constants";
 import type { Post } from "@/lib/types";
 

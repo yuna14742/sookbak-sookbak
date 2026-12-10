@@ -1,5 +1,5 @@
-import { CATEGORIES, LANDMARKS, NEIGHBORHOODS, NOT_NEAR } from "../constants";
-import type { Photo, SaleFields, WantFields } from "../types";
+import { CATEGORIES, LANDMARKS, NEIGHBORHOODS, NOT_NEAR } from "./constants";
+import type { Photo, SaleFields, WantFields } from "./types";
 
 export interface SaleInput {
   title: string;

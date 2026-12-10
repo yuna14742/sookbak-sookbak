@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/server/db";
 import { fail, requireUser } from "@/lib/server/auth";
 import { isListed, toPublic } from "@/lib/server/posts";
-import { validateSale, validateWant, type SaleInput, type WantInput } from "@/lib/server/validate";
+import { validateSale, validateWant, type SaleInput, type WantInput } from "@/lib/validate";
 import { monthlyCost } from "@/lib/format";
 
 type Ctx = { params: Promise<{ id: string }> };

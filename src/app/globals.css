@@ -31,7 +31,6 @@
   --success: #1a9e5c;
   --danger: #c9353a;
   --dim: rgba(0, 0, 0, 0.4);
-  --kakao: #fee500;
 
   --r-xs: 4px;
   --r-sm: 6px;
@@ -130,7 +129,7 @@ img {
 .btn-locked { background: var(--primary-tint); color: var(--primary-ink); }
 .btn-outline { height: 44px; background: var(--canvas); border: 1px solid var(--hairline); color: var(--ink); }
 .btn-outline:disabled { color: var(--placeholder); cursor: default; }
-.btn-kakao { background: var(--kakao); color: rgba(0, 0, 0, 0.85); }
+.btn-google { background: var(--canvas); color: var(--ink); border: 1px solid var(--border-input); }
 .btn-block { width: 100%; }
 .btn-sm { height: 32px; padding: 0 10px; font-size: 0.75rem; }
 .link { color: var(--accent); font-size: 0.875rem; min-height: 44px; display: inline-flex; align-items: center; }

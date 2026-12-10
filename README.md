@@ -14,4 +14,14 @@
 
 ## 상태
 
-기획 단계입니다.
+웹앱 MVP 구현 중입니다 (Next.js + TypeScript). 지금은 서버 메모리에 든 데모 데이터로 돌아가고, 개발 서버를 다시 켜면 처음 상태로 돌아갑니다.
+
+## 실행
+
+```bash
+npm install
+npm run dev   # http://localhost:3000
+```
+
+- `.env.local`에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`을 넣으면 숙명 구글 계정(@sookmyung.ac.kr) 로그인이 실제로 동작합니다. 비어 있으면 로그인 화면에 데모 계정이 나옵니다. 키 발급 방법은 `.env.example`을 보세요.
+- `npm run build`는 에이전트 작업 중에는 돌리지 않습니다 (AGENTS.md).

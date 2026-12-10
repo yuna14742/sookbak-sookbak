@@ -1,0 +1,94 @@
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.add,
+.item {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--r-md);
+  flex: none;
+  position: relative;
+}
+.add {
+  border: 1px dashed var(--border-input);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--body);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.item {
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+.item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 16px;
+}
+.kind {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  background: var(--dim);
+  color: #fff;
+  border: 0;
+  border-radius: var(--r-xs);
+  font-size: 0.75rem;
+  font-weight: 700;
+  height: 22px;
+  padding: 0 2px;
+}
+.kind option {
+  color: var(--ink);
+}
+.more {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  filter: drop-shadow(rgba(0, 0, 0, 0.5) 0 1px 2px);
+}
+.menu {
+  position: absolute;
+  z-index: 5;
+  top: 32px;
+  right: 0;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: rgba(0, 0, 0, 0.12) 0 4px 12px;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+}
+.menu button {
+  min-height: 40px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.wrapItem {
+  position: relative;
+}

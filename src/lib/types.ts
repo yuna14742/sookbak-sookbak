@@ -1,6 +1,6 @@
 import type { Category, Landmark } from "./constants";
 
-export type AuthLevel = "GUEST" | "UNVERIFIED" | "MEMBER" | "RESTRICTED";
+export type AuthLevel = "GUEST" | "MEMBER" | "RESTRICTED";
 
 export type PhotoKind = "ROOM" | "BATH" | "ETC";
 export interface Photo {
@@ -93,8 +93,8 @@ export type PublicPost = (Omit<SalePost, "privateAddress"> | WantPost) & {
 
 export interface User {
   id: string;
-  kakaoId: string;
-  nickname: string;
+  googleSub?: string;
+  nickname: string; // 빈 문자열 = 닉네임을 아직 안 정함
   createdAt: number;
   schoolEmail?: string;
   verifiedAt?: number;
@@ -115,6 +115,7 @@ export interface Me {
   schoolEmailMasked?: string;
   reverifyBy?: number;
   unreadChats: number;
+  needsNickname: boolean;
 }
 
 export interface ChatRoom {

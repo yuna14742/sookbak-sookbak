@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/server/db";
 import { currentUser, levelOf } from "@/lib/server/auth";
+import { googleEnabled } from "@/lib/server/google";
 import type { Me } from "@/lib/types";
 
 export async function GET() {
   const u = await currentUser();
-  if (!u) return NextResponse.json({ me: null });
+  const googleLogin = googleEnabled();
+  if (!u) return NextResponse.json({ me: null, googleLogin });
   const d = db();
   let unreadChats = 0;
   for (const r of d.rooms.values()) {
@@ -21,6 +23,7 @@ export async function GET() {
     schoolEmailMasked: u.schoolEmail ? mask(u.schoolEmail) : undefined,
     reverifyBy: u.reverifyBy,
     unreadChats,
+    needsNickname: !u.nickname,
   };
-  return NextResponse.json({ me });
+  return NextResponse.json({ me, googleLogin });
 }

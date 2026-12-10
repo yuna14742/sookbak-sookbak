@@ -18,8 +18,8 @@ export async function currentUser(): Promise<User | null> {
 
 export function levelOf(u: User | null): AuthLevel {
   if (!u) return "GUEST";
-  if (!u.verifiedAt) return "UNVERIFIED";
-  if (u.reverifyBy && u.reverifyBy < Date.now()) return "RESTRICTED";
+  // 숙명 구글 계정으로 로그인했다 = 학교 메일 인증 (DEC-017). 학기 재인증 기한이 지나면 권한 제한
+  if (!u.verifiedAt || (u.reverifyBy && u.reverifyBy < Date.now())) return "RESTRICTED";
   return "MEMBER";
 }
 
@@ -36,13 +36,9 @@ export async function requireUser(need: "login" | "browse" | "member"): Promise<
   const user = await currentUser();
   const level = levelOf(user);
   if (!user) return { error: fail(401, "UNAUTHENTICATED", "로그인이 필요해요") };
-  if (need === "browse" && !canBrowse(level)) return { error: fail(403, "VERIFICATION_REQUIRED", "학교 메일 인증이 필요해요") };
-  if (need === "member" && level !== "MEMBER")
+    if (need === "member" && level !== "MEMBER")
     return {
-      error:
-        level === "RESTRICTED"
-          ? fail(403, "REVERIFICATION_REQUIRED", "재인증하면 다시 글쓰기와 채팅을 할 수 있어요")
-          : fail(403, "VERIFICATION_REQUIRED", "학교 메일 인증이 필요해요"),
+      error: fail(403, "REVERIFICATION_REQUIRED", "재인증하면 다시 글쓰기와 채팅을 할 수 있어요"),
     };
   return { user, level };
 }
