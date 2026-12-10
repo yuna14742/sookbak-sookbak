@@ -1,5 +1,7 @@
 # API 설계서
 
+> **2026-12-10 DEC-017 반영**: 카카오 로그인을 없애고 Google 학교 계정(`@sookmyung.ac.kr`) 로그인 하나로 가입과 학생 인증을 함께 한다. 본문에 남은 학교 메일 6자리 인증번호 단계와 '인증 전 회원'은 DEC-017로 대체되었다(PRD v0.4 7.1 기준). 변경 이력 표의 카카오 관련 내용은 기록으로 남긴다.
+
 > 숙박숙박 Phase 2 시스템 설계 산출물이다. [SRS](../01-요구사항분석/요구사항명세서-SRS.md) v0.1 5.2의 엔드포인트 초안을 요청·응답 규격, 권한, 오류 코드, 요청 제한 수치까지 정했다. 근거는 SRS·[RTM](../01-요구사항분석/요구사항추적매트릭스-RTM.md)·[유스케이스 명세서](../01-요구사항분석/유스케이스명세서.md) v0.1, PRD.md v0.2, [시스템 아키텍처 설계서](시스템아키텍처설계서-SAD.md)(ADR-001~008), [데이터베이스 설계서](데이터베이스설계서.md), [화면 설계서](화면설계서.md), 2026-11-26 사용자 결정이다. 확인되지 않은 수치는 "초안", 결정되지 않은 사항은 "미결"로 표시하고 부록 C에 모았다.
 
 | 항목 | 내용 |
@@ -28,7 +30,7 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 | 계층 관계 표현 | 부모-자식은 경로로 | `/chat-rooms/{roomId}/messages` |
 | 내 자원 | 로그인한 본인 자원은 `me` | `/users/me`, `/drafts/me`, `/verifications/me` |
 | 필터/정렬/페이징 | Query Parameter | `?type=SALE&category=ONE_ROOM&sort=PRICE_ASC&cursor=…` |
-| 행위 자원 | 상태 전이처럼 동사가 자연스러우면 하위 경로 | `POST /auth/kakao`, `PATCH /posts/{id}/status`, `POST /admin/reports/{id}/resolve` |
+| 행위 자원 | 상태 전이처럼 동사가 자연스러우면 하위 경로 | `POST /auth/google`, `PATCH /posts/{id}/status`, `POST /admin/reports/{id}/resolve` |
 | 멱등한 토글 | 찜처럼 켜고 끄는 것은 `PUT`/`DELETE` | `PUT /posts/{id}/favorite` |
 | 슬래시 규칙 | 후행 슬래시 미사용 | `/posts` (O), `/posts/` (X) |
 | 서버가 최종 판단 | 권한·필수 항목·한도·계좌번호 차단은 화면에서 먼저 막아도 API에서 다시 검사 | SAD 2.2 |
@@ -75,8 +77,8 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 |------|------|------|
 | Bearer Token (JWT) | 사용자 API 호출, Supabase Realtime 구독 | `Authorization: Bearer {accessToken}` |
 | Refresh Token 쿠키 | 로그인 유지 (Access Token 재발급) | `sb_refresh` 쿠키 (HttpOnly, Secure, SameSite=Lax, Path=`/api/v1/auth`) |
-| 카카오 OAuth 2.0 | 로그인·가입 (카카오 회원번호만 받음) | 2.3 |
-| 가입 대기 토큰 | 카카오 확인 후 닉네임·약관 입력까지 (10분) | `POST /auth/signup` 본문 `signupToken` |
+| Google OAuth 2.0 | 로그인·가입 (Google 계정 ID(sub)와 학교 이메일만 받음) | 2.3 |
+| 가입 대기 토큰 | Google 확인 후 닉네임·약관 입력까지 (10분) | `POST /auth/signup` 본문 `signupToken` |
 | 내부 작업 키 | pg_cron이 내부 작업 API 호출 | `Authorization: Bearer {CRON_SECRET}` (환경 변수, 저장소에 올리지 않음, SAD 4.5) |
 
 비밀번호는 받지도 저장하지도 않는다 (AC-002-2). 외부 시스템용 API Key는 발급하지 않는다.
@@ -114,20 +116,20 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
 | 갱신 정책 | 쓸 때마다 새 토큰으로 교체(Rotation). 이미 교체된 토큰이 다시 오면 탈취로 보고 그 세션 계열 전체를 폐기 → `REFRESH_TOKEN_REUSED` |
 | 폐기 | 로그아웃, 탈퇴, 영구 정지, 7일 정지 시작 시 해당 회원 세션 전부 |
 
-### 2.3 카카오 로그인 플로우
+### 2.3 Google 학교 계정 로그인 플로우
 
 ```
-웹앱                       숙박숙박 API                      카카오
+웹앱                       숙박숙박 API                      Google
   |  1. state 생성(세션 저장소)  |                               |
-  |---- 2. 카카오 인가 화면으로 이동 (client_id, redirect_uri, state) ---->|
+  |---- 2. Google 인가 화면으로 이동 (client_id, redirect_uri, state) ---->|
   |<--- 3. /start/callback?code&state ----------------------------------|
   |  4. state 일치 확인            |                               |
-  |-- 5. POST /auth/kakao {code, redirectUri} -->|                 |
+  |-- 5. POST /auth/google {code, redirectUri} -->|                 |
   |                              |-- 6. 토큰 교환 (REST 키·Client Secret) -->|
-  |                              |<- 7. 카카오 토큰 ----------------|
+  |                              |<- 7. Google 토큰 ----------------|
   |                              |-- 8. GET /v2/user/me (회원번호만) ------>|
   |                              |<- 9. id ------------------------|
-  |                              | 10. 카카오 토큰 버림              |
+  |                              | 10. Google 토큰 버림              |
   |                              | 11. 가입된 회원번호인지 확인        |
   |<- 12a. LOGGED_IN + accessToken + Set-Cookie(refresh) --|       |
   |<- 12b. SIGNUP_REQUIRED + signupToken(10분) -------------|       |
@@ -135,10 +137,10 @@ API는 Next.js Route Handlers(`/api/v1`)로 만들고 Vercel 서울 리전에서
   |<- 14. 201 + accessToken + Set-Cookie(refresh) ---------|       |
 ```
 
-- 카카오 앱 키(REST API 키, Client Secret)는 서버 환경 변수에만 둔다. 웹앱에 들어가는 키는 도메인 제한된 JavaScript 키(`NEXT_PUBLIC_KAKAO_JS_KEY`, 지도용)뿐이다 (SAD 4.5).
-- 카카오에서 받는 정보는 회원번호로 제한한다 (FR-001-2). 카카오 토큰은 DB에 저장하지 않는다.
-- 탈퇴 후 30일이 안 된 카카오 계정, 영구 정지된 카카오 계정은 11단계에서 막는다 (`SIGNUP_BLOCKED`).
-- 홈 화면에서 실행한 PWA(iOS)에서 카카오 로그인 후 돌아오는 동작은 상세 설계에서 실제 기기로 시험한다 (SAD-Q3).
+- Google 앱 키(REST API 키, Client Secret)는 서버 환경 변수에만 둔다. 웹앱에 들어가는 키는 도메인 제한된 JavaScript 키(`NEXT_PUBLIC_KAKAO_JS_KEY`, 지도용)뿐이다 (SAD 4.5).
+- Google에서 받는 정보는 회원번호로 제한한다 (FR-001-2). Google 토큰은 DB에 저장하지 않는다.
+- 탈퇴 후 30일이 안 된 Google 학교 계정, 영구 정지된 Google 학교 계정은 11단계에서 막는다 (`SIGNUP_BLOCKED`).
+- 홈 화면에서 실행한 PWA(iOS)에서 Google 학교 계정 로그인 후 돌아오는 동작은 상세 설계에서 실제 기기로 시험한다 (SAD-Q3).
 
 ### 2.4 인가 (Authorization)
 
@@ -268,13 +270,13 @@ SRS 5.2.3 형식을 따른다.
 | `requestId` | 문의·로그 추적용 |
 
 - 서버 내부 오류(500)에는 스택·SQL·외부 업체 응답을 넣지 않는다. Sentry에만 남긴다 (SAD 6.2).
-- 개인정보(실명·학번·학교 이메일·주소·카카오 회원번호)는 오류 메시지에도 넣지 않는다.
+- 개인정보(실명·학번·학교 이메일·주소·Google 계정 ID(sub))는 오류 메시지에도 넣지 않는다.
 
 ### 3.4 HTTP 상태 코드 사용 규칙
 
 | 코드 | 의미 | 사용 상황 |
 |------|------|-----------|
-| 200 OK | 성공 | 조회, 수정, 로그인(`POST /auth/kakao`) |
+| 200 OK | 성공 | 조회, 수정, 로그인(`POST /auth/google`) |
 | 201 Created | 생성 성공 | 가입, 글 등록, 채팅방 새로 열기, 메시지 전송, 신고 |
 | 204 No Content | 성공, 본문 없음 | 삭제, 로그아웃, 찜 해제, 차단 해제 |
 | 400 Bad Request | 형식·필드 오류 | 필수 누락, 범위 초과, 인증번호 불일치 |
@@ -287,7 +289,7 @@ SRS 5.2.3 형식을 따른다.
 | 422 Unprocessable Content | 정책 위반 내용 | 계좌번호가 든 메시지·사진, 금지 표현 |
 | 429 Too Many Requests | 요청 제한 | 7장 수치 초과, 인증번호 60초·5회 잠금 |
 | 500 Internal Server Error | 서버 오류 | 예상하지 못한 오류 |
-| 502 Bad Gateway | 외부 서비스 오류 | 카카오·메일·OCR·주소 API 실패 (SRS 5.3 대체 동작 안내) |
+| 502 Bad Gateway | 외부 서비스 오류 | Google·메일·OCR·주소 API 실패 (SRS 5.3 대체 동작 안내) |
 | 503 Service Unavailable | 점검·과부하 | DB 연결 실패, 점검 중 |
 
 ---
@@ -300,7 +302,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | Method | Endpoint | 설명 | 최소 권한 | 관련 FR |
 |--------|----------|------|-----------|---------|
-| POST | `/auth/kakao` | 카카오 인가 코드로 로그인. 처음이면 가입 대기 토큰 (5.1) | 없음 | FR-001, FR-002 |
+| POST | `/auth/google` | Google 인가 코드로 로그인. 처음이면 가입 대기 토큰 (5.1) | 없음 | FR-001, FR-002 |
 | POST | `/auth/signup` | 닉네임·약관 동의로 가입 (5.2) | 가입 대기 토큰 | FR-001 |
 | POST | `/auth/refresh` | Access Token 재발급, Refresh Token 교체 | Refresh 쿠키 | FR-002 |
 | POST | `/auth/logout` | 이 기기 세션 폐기, 이 기기 푸시 토큰 삭제 | 로그인 | FR-002 |
@@ -311,7 +313,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 |--------|----------|------|-----------|---------|
 | GET | `/users/me` | 내 정보 (닉네임, 인증 단계, 학적 상태, 재인증 마감일, 공개 글 수·한도) | 로그인 | FR-002, FR-022 |
 | PATCH | `/users/me` | 닉네임 변경 (30일 1회, 초안) | 로그인 | FR-022 |
-| DELETE | `/users/me` | 탈퇴 (카카오 연결 끊기 포함, 글 숨김, 30일 후 파기) | 로그인 | FR-002 |
+| DELETE | `/users/me` | 탈퇴 (Google 연결 끊기 포함, 글 숨김, 30일 후 파기) | 로그인 | FR-002 |
 | GET | `/users/nickname-availability?nickname=` | 닉네임 사용 가능 여부 | 없음 (가입 화면) | FR-001 |
 | GET | `/users/me/posts?status=` | 내 글 (공개·비공개·숨김 사유 포함) | 로그인 | FR-022 |
 | POST | `/verifications/email-codes` | 학교 메일 인증번호 발송 (5.6). 재인증은 가입 때 연결한 메일로만 | 로그인 | FR-001, FR-005 |
@@ -420,11 +422,11 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 대표 API만 상세히 적는다. 나머지는 같은 규칙(3장)을 따르며, 구현 시 Zod 스키마에서 OpenAPI 문서를 만든다 (부록 A).
 
-### 5.1 POST /api/v1/auth/kakao - 카카오 로그인
+### 5.1 POST /api/v1/auth/google - Google 학교 계정 로그인
 
 | 항목 | 내용 |
 |------|------|
-| **설명** | 카카오 인가 코드로 본인 확인. 가입된 회원이면 로그인, 처음이면 가입 대기 토큰을 준다 |
+| **설명** | Google 인가 코드로 본인 확인. 가입된 회원이면 로그인, 처음이면 가입 대기 토큰을 준다 |
 | **인증** | 불필요 |
 | **관련 요구사항** | FR-001, FR-002, AC-002-2, NFR-004 |
 | **Rate Limit** | IP당 10회/분 (7.2) |
@@ -433,15 +435,15 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 ```json
 {
-  "code": "카카오가 돌려준 인가 코드",
+  "code": "Google가 돌려준 인가 코드",
   "redirectUri": "https://{도메인}/start/callback"
 }
 ```
 
 | 필드 | 타입 | 필수 | 검증 규칙 | 설명 |
 |------|------|------|-----------|------|
-| `code` | String | Y | 1~512자 | 카카오 인가 코드 (1회용) |
-| `redirectUri` | String | Y | 서버에 등록된 값과 정확히 일치 | 카카오 토큰 교환에 필요 |
+| `code` | String | Y | 1~512자 | Google 인가 코드 (1회용) |
+| `redirectUri` | String | Y | 서버에 등록된 값과 정확히 일치 | Google 토큰 교환에 필요 |
 
 `state` 값은 웹앱이 인가 화면으로 보내기 전에 만들어 두고 콜백에서 직접 비교한다. 일치하지 않으면 이 API를 부르지 않는다.
 
@@ -466,7 +468,7 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 }
 ```
 
-#### Response Body - 성공, 처음 온 카카오 계정 (200 OK)
+#### Response Body - 성공, 처음 온 Google 학교 계정 (200 OK)
 
 ```json
 {
@@ -479,15 +481,15 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 }
 ```
 
-`signupToken`은 카카오 회원번호를 담아 서버 키로 서명한 10분짜리 토큰이다. 회원번호 자체는 응답에 넣지 않는다.
+`signupToken`은 Google 계정 ID(sub)를 담아 서버 키로 서명한 10분짜리 토큰이다. 회원번호 자체는 응답에 넣지 않는다.
 
 #### Response Body - 실패
 
 | 상황 | 상태 | `code` | `message` |
 |------|------|--------|-----------|
-| 코드 만료·재사용 | 400 | `KAKAO_CODE_INVALID` | 카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요 |
-| 탈퇴 30일 이내 / 영구 정지 계정 | 403 | `SIGNUP_BLOCKED` | 지금은 이 카카오 계정으로 가입할 수 없어요 |
-| 카카오 서버 오류 | 502 | `KAKAO_UNAVAILABLE` | 카카오 로그인이 잠시 안 돼요. 잠시 후 다시 시도해 주세요 |
+| 코드 만료·재사용 | 400 | `GOOGLE_CODE_INVALID` | Google 학교 계정 로그인을 완료하지 못했어요. 다시 시도해 주세요 |
+| 탈퇴 30일 이내 / 영구 정지 계정 | 403 | `SIGNUP_BLOCKED` | 지금은 이 Google 학교 계정으로 가입할 수 없어요 |
+| Google 서버 오류 | 502 | `GOOGLE_UNAVAILABLE` | Google 학교 계정 로그인이 잠시 안 돼요. 잠시 후 다시 시도해 주세요 |
 
 ---
 
@@ -517,8 +519,8 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | 필드 | 타입 | 필수 | 검증 규칙 | 설명 |
 |------|------|------|-----------|------|
-| `signupToken` | String | Y | 서명·만료(10분) 확인 | `POST /auth/kakao` 응답 |
-| `nickname` | String | Y | 2~10자, 한글·영문·숫자, 중복 불가, 금지어 아님 | 다른 사용자에게 보이는 이름. 카카오 프로필 이름 사용 안 함 |
+| `signupToken` | String | Y | 서명·만료(10분) 확인 | `POST /auth/google` 응답 |
+| `nickname` | String | Y | 2~10자, 한글·영문·숫자, 중복 불가, 금지어 아님 | 다른 사용자에게 보이는 이름. Google 프로필 이름 사용 안 함 |
 | `agreements.terms` | Boolean | Y | `true` | 이용약관 ("회사는 거래 당사자가 아니며 중개하지 않는다" 포함) |
 | `agreements.privacy` | Boolean | Y | `true` | 개인정보 수집·이용 |
 | `agreements.ageOver14` | Boolean | Y | `true` | 만 14세 이상 |
@@ -550,11 +552,11 @@ Base URL: `https://{도메인}/api/v1` (도메인 미결). "최소 권한"은 2.
 
 | 상황 | 상태 | `code` | `details` |
 |------|------|--------|-----------|
-| 가입 대기 토큰 만료 | 401 | `SIGNUP_TOKEN_EXPIRED` | - (화면은 S1로 돌아가 다시 카카오 로그인) |
+| 가입 대기 토큰 만료 | 401 | `SIGNUP_TOKEN_EXPIRED` | - (화면은 S1로 돌아가 다시 Google 학교 계정 로그인) |
 | 닉네임 형식 | 400 | `VALIDATION_ERROR` | `{ "field": "nickname", "message": "닉네임은 2~10자 한글·영문·숫자로 정해 주세요" }` |
 | 닉네임 중복 | 409 | `NICKNAME_TAKEN` | `{ "field": "nickname", "message": "이미 쓰고 있는 닉네임이에요" }` |
 | 필수 약관 미동의 | 400 | `VALIDATION_ERROR` | `{ "field": "agreements.terms", … }` |
-| 같은 카카오 계정 동시 가입 | 409 | `ALREADY_REGISTERED` | - (화면은 로그인으로 처리) |
+| 같은 Google 학교 계정 동시 가입 | 409 | `ALREADY_REGISTERED` | - (화면은 로그인으로 처리) |
 
 ---
 
@@ -1138,7 +1140,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 
 | 상황 | 상태 | `code` | 화면 동작 |
 |------|------|--------|-----------|
-| 쿠키 없음·만료 | 401 | `REFRESH_TOKEN_INVALID` | S1(카카오로 시작하기)로 |
+| 쿠키 없음·만료 | 401 | `REFRESH_TOKEN_INVALID` | S1(Google 학교 계정으로 시작하기)로 |
 | 교체된 토큰 재사용 | 401 | `REFRESH_TOKEN_REUSED` | 모든 기기 로그아웃, S1로 |
 | 정지·탈퇴 | 403 / 401 | `ACCOUNT_SUSPENDED` / `ACCOUNT_WITHDRAWN` | 안내 화면 |
 
@@ -1156,8 +1158,8 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 | `REFRESH_TOKEN_INVALID` | 401 | 다시 로그인해 주세요 | Refresh 만료·폐기 |
 | `REFRESH_TOKEN_REUSED` | 401 | 보안을 위해 로그아웃했어요. 다시 로그인해 주세요 | 탈취 의심 |
 | `SIGNUP_TOKEN_EXPIRED` | 401 | 시간이 지나서 처음부터 다시 해 주세요 | 가입 대기 10분 경과 |
-| `KAKAO_CODE_INVALID` | 400 | 카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요 | |
-| `SIGNUP_BLOCKED` | 403 | 지금은 이 카카오 계정으로 가입할 수 없어요 | 탈퇴 30일·영구 정지 |
+| `GOOGLE_CODE_INVALID` | 400 | Google 학교 계정 로그인을 완료하지 못했어요. 다시 시도해 주세요 | |
+| `SIGNUP_BLOCKED` | 403 | 지금은 이 Google 학교 계정으로 가입할 수 없어요 | 탈퇴 30일·영구 정지 |
 | `ALREADY_REGISTERED` | 409 | 이미 가입한 계정이에요 | |
 | `VERIFICATION_REQUIRED` | 403 | (단계별) 학교 메일 인증을 하면 … / 재인증하면 다시 … | `requiredLevel` 포함 |
 | `ACCOUNT_SUSPENDED` | 403 | {날짜}까지 이용이 정지됐어요 | `details`에 종료 시각 |
@@ -1211,7 +1213,7 @@ Vercel 함수 실행 시간 제한 때문에 여러 장을 한 요청에 묶지 
 |-----------|-----------|--------|------|
 | `RATE_LIMITED` | 429 | 잠시 후 다시 시도해 주세요 | `retryAfter` |
 | `INTERNAL_ERROR` | 500 | 일시적인 오류예요. 잠시 후 다시 시도해 주세요 | Sentry 기록 |
-| `KAKAO_UNAVAILABLE` | 502 | 카카오 로그인이 잠시 안 돼요 | |
+| `GOOGLE_UNAVAILABLE` | 502 | Google 학교 계정 로그인이 잠시 안 돼요 | |
 | `MAIL_UNAVAILABLE` | 502 | 메일을 보내지 못했어요 | |
 | `ADDRESS_SERVICE_UNAVAILABLE` | 502 | 주소 확인이 잠시 안 돼요. 임시 저장해 두세요 | |
 | `SERVICE_UNAVAILABLE` | 503 | 점검 중이에요 | `Retry-After` |
@@ -1237,7 +1239,7 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 
 | 엔드포인트 | 제한 | 기준 | 근거 |
 |------------|------|------|------|
-| `POST /auth/kakao` | 10회/분 | IP | 로그인 남용 |
+| `POST /auth/google` | 10회/분 | IP | 로그인 남용 |
 | `POST /auth/signup` | 10회/시간 | IP | 계정 대량 생성 |
 | `POST /auth/refresh` | 30회/시간 | 세션 | |
 | `GET /users/nickname-availability` | 30회/분 | IP | |
@@ -1333,16 +1335,16 @@ SRS NFR-004가 SAD로 넘긴 수치다. MVP는 DB 카운터(`rate_limit_counters
 | API-Q2 | 닉네임 변경 주기 30일 | 초안 | PRD에 없음. 이유나 확인 |
 | API-Q3 | 송금 요청 표현 목록 (AC-015-6) | 초안 | `app_settings.remittance_words`로 관리, 운영하며 보강 |
 | API-Q4 | 비회원 목록 노출 범위 (첫 페이지만 / 무한 스크롤 허용) | 초안 | 무한 스크롤 허용, 카드 탭 시 가입 안내 (화면 설계서 S4) |
-| SAD-Q1 | 서비스 도메인 | 미결 (이유나) | Base URL·쿠키 도메인·카카오 redirect URI가 여기에 따름 |
-| SAD-Q3 | 홈 화면 PWA에서 카카오 로그인 복귀 (iOS) | 상세 설계 | 실제 기기 시험 |
+| SAD-Q1 | 서비스 도메인 | 미결 (이유나) | Base URL·쿠키 도메인·Google redirect URI가 여기에 따름 |
+| SAD-Q3 | 홈 화면 PWA에서 Google 학교 계정 로그인 복귀 (iOS) | 상세 설계 | 실제 기기 시험 |
 | DEC-012 | 숙대 기준 위치 목록 | 미결 | `GET /settings/public`으로 내려주므로 API 변경 없음 |
 
 ### D. 요구사항 추적 (FR → API)
 
 | FR | API |
 |----|-----|
-| FR-001 | `POST /auth/kakao`, `POST /auth/signup`, `GET /users/nickname-availability`, `POST /verifications/email-codes`, `…/verify` |
-| FR-002 | `POST /auth/kakao`, `POST /auth/refresh`, `POST /auth/logout`, `DELETE /users/me` |
+| FR-001 | `POST /auth/google`, `POST /auth/signup`, `GET /users/nickname-availability`, `POST /verifications/email-codes`, `…/verify` |
+| FR-002 | `POST /auth/google`, `POST /auth/refresh`, `POST /auth/logout`, `DELETE /users/me` |
 | ~~FR-003~~ | 삭제 (DEC-016) |
 | FR-004 | 2.4 인가 규칙 (모든 API) |
 | FR-005 | `POST /verifications/email-codes`, `…/verify` (재인증), `GET /verifications/me`, 내부 작업 재인증 안내·마감 |
