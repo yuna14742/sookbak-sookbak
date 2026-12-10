@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/server/db";
-import { requireUser } from "@/lib/server/auth";
-import { toPublic } from "@/lib/server/posts";
+import { handle, requireUser } from "@/lib/server/auth";
+import { toPublicMany } from "@/lib/server/posts";
+import { postsByAuthor } from "@/lib/server/repo";
 
-export async function GET() {
-  const g = await requireUser("login");
+export const GET = handle(async () => {
+  const g = await requireUser("browse");
   if ("error" in g) return g.error;
-  const posts = [...db().posts.values()]
-    .filter((p) => p.authorId === g.user.id && !p.deleted)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .map((p) => toPublic(p, g.user.id));
-  return NextResponse.json({ posts });
-}
+  return NextResponse.json({ posts: await toPublicMany(await postsByAuthor(g.user.id), g.user.id) });
+});

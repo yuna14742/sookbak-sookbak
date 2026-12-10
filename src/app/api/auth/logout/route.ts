@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/server/db";
-import { SID, sid } from "@/lib/server/auth";
+import { SID, handle, sid } from "@/lib/server/auth";
+import { deleteSession } from "@/lib/server/repo";
 
-export async function POST() {
+export const POST = handle(async () => {
   const s = await sid();
-  if (s) db().sessions.delete(s);
+  if (s) await deleteSession(s);
   const res = NextResponse.json({ ok: true });
   res.cookies.delete(SID);
   return res;
-}
+});

@@ -1,20 +1,19 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/server/db";
-import { currentUser, levelOf } from "@/lib/server/auth";
+import { currentUser, handle, levelOf } from "@/lib/server/auth";
 import { googleEnabled } from "@/lib/server/google";
+import { messages, roomsForUser } from "@/lib/server/repo";
 import type { Me } from "@/lib/types";
 
-export async function GET() {
-  const u = await currentUser();
+export const GET = handle(async () => {
   const googleLogin = googleEnabled();
+  const u = await currentUser();
   if (!u) return NextResponse.json({ me: null, googleLogin });
-  const d = db();
-  let unreadChats = 0;
-  for (const r of d.rooms.values()) {
-    if (r.buyerId !== u.id && r.sellerId !== u.id) continue;
-    const seen = r.lastReadAt[u.id] ?? 0;
-    unreadChats += d.messages.filter((m) => m.roomId === r.id && m.senderId !== u.id && m.createdAt > seen).length;
-  }
+  const rooms = await roomsForUser(u.id);
+  const msgs = await messages(rooms.map((r) => r.id));
+  const unreadChats = msgs.filter((m) => {
+    const r = rooms.find((x) => x.id === m.roomId)!;
+    return m.senderId !== u.id && m.createdAt > (r.lastReadAt[u.id] ?? 0);
+  }).length;
   const mask = (e: string) => e.replace(/^(.{2}).*(@.*)$/, "$1***$2");
   const me: Me = {
     id: u.id,
@@ -26,4 +25,4 @@ export async function GET() {
     needsNickname: !u.nickname,
   };
   return NextResponse.json({ me, googleLogin });
-}
+});
