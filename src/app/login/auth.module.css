@@ -1,0 +1,22 @@
+.wrap {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: calc(100dvh - 56px);
+  padding: 32px 20px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.grow {
+  flex: 1;
+}
+.demo {
+  border-top: 1px solid var(--divider-soft);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.demo button {
+  justify-content: space-between;
+}

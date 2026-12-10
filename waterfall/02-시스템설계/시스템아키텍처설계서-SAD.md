@@ -1,5 +1,7 @@
 # 시스템 아키텍처 설계서 (SAD - System Architecture Document)
 
+> **2026-12-10 DEC-017 반영**: 카카오 로그인을 없애고 Google 학교 계정(`@sookmyung.ac.kr`) 로그인 하나로 가입과 학생 인증을 함께 한다. 본문에 남은 학교 메일 6자리 인증번호 단계와 '인증 전 회원'은 DEC-017로 대체되었다(PRD v0.4 7.1 기준). 변경 이력 표의 카카오 관련 내용은 기록으로 남긴다.
+
 > 숙박숙박 Phase 2 시스템 설계 산출물이다. [SRS](../01-요구사항분석/요구사항명세서-SRS.md) v0.1이 Phase 2로 넘긴 결정(앱 구현 방식 DEC-010, 백엔드·DB·외부 API 업체, 요청 제한 수치)을 정하고, 시스템 경계와 구성 요소, 배포 구조, 비기능 요구사항 대응 방법을 정의한다. 근거는 SRS·[RTM](../01-요구사항분석/요구사항추적매트릭스-RTM.md)·[유스케이스 명세서](../01-요구사항분석/유스케이스명세서.md) v0.1, PRD.md v0.2, DESIGN.md, 저장소 AGENTS.md(Next.js), 2026-11-26 사용자 결정이다. 확인되지 않은 수치는 "초안", 결정되지 않은 사항은 "미결"로 표시했다.
 
 | 항목 | 내용 |
@@ -31,7 +33,7 @@
 | 구분 | 내용 |
 |------|------|
 | **대상 시스템** | 숙박숙박 모바일 웹앱(PWA), API 서버, 관리자 화면, 실시간 채팅, 예약 작업 |
-| **포함 범위** | SRS FR-001~FR-025 (P1, MVP) 구현에 필요한 아키텍처, NFR-001~012 대응 설계, 외부 연동(카카오 로그인, 메일, 푸시, 주소·지도, OCR) |
+| **포함 범위** | SRS FR-001~FR-025 (P1, MVP) 구현에 필요한 아키텍처, NFR-001~012 대응 설계, 외부 연동(Google 학교 계정 로그인, 메일, 푸시, 주소·지도, OCR) |
 | **제외 범위** | FR-026~029(P2·P3)의 상세 설계(확장 지점만 표시), 결제·송금·에스크로(어떤 버전에도 없음, EX-001), 지도 중심 탐색(EX-003), 다른 학교 확장(NFR-009) |
 | **대상 독자** | 기획 책임자(이유나), 구현 담당(AI 보조 개발 포함), 테스트·운영 담당 |
 
@@ -115,7 +117,7 @@
 | 비밀값은 코드 밖 | API 키·DB 접속 정보·서명 키는 환경 변수와 배포 플랫폼 비밀 저장소에만 둔다. 저장소에는 `.env.example`(값 없는 이름 목록)만 올린다 (4.5) |
 | 설정값 분리 | 숙대 기준 위치, 동네 목록, 송금 감지 단어, 한도 값은 `app_settings`에서 읽는다 (NFR-009) |
 | 무상태 API | 서버 인스턴스에 세션을 저장하지 않는다. 요청 제한 카운터도 DB에 둔다 |
-| 장애 격리 | 외부 서비스(카카오, 메일, 푸시, OCR, 지도)가 실패해도 핵심 기능(목록·상세·채팅 저장)은 계속 동작하고 SRS 5.3의 대체 동작을 따른다 |
+| 장애 격리 | 외부 서비스(Google, 메일, 푸시, OCR, 지도)가 실패해도 핵심 기능(목록·상세·채팅 저장)은 계속 동작하고 SRS 5.3의 대체 동작을 따른다 |
 | 디자인 토큰 | 화면 색·서체·간격은 DESIGN.md 토큰으로만 참조하고 HEX를 코드에 직접 쓰지 않는다 (NFR-011) |
 
 ### 2.3 시스템 컨텍스트 다이어그램
@@ -131,7 +133,7 @@ graph TB
     SYS["숙박숙박<br/>(앱·웹·API·관리자 화면)"]
 
     subgraph "외부 시스템"
-        KAKAO["카카오 로그인<br/>(OAuth 2.0)"]
+        GOOGLE["Google 학교 계정 로그인<br/>(OAuth 2.0)"]
         KLOCAL["카카오 로컬 API<br/>(주소 → 좌표·법정동)"]
         POSTCODE["우편번호 검색 화면<br/>(주소 고르기)"]
         KMAP["카카오 지도 SDK"]
@@ -144,7 +146,7 @@ graph TB
     EMAIL -->|HTTPS| SYS
     MEMBER -->|HTTPS·WSS| SYS
     ADMIN -->|HTTPS| SYS
-    SYS --> KAKAO
+    SYS --> GOOGLE
     SYS --> KLOCAL
     SYS --> MAIL
     SYS --> FCM
@@ -155,10 +157,10 @@ graph TB
 
 | 외부 시스템 | 용도 | 연동 방향 | 장애 시 동작 (SRS 5.3) |
 |-------------|------|-----------|------------------------|
-| 카카오 로그인 | 가입·로그인 (카카오 회원번호만 받음), 탈퇴 시 연결 끊기 | 서버 → 카카오 | 새 로그인만 안내 문구. 이미 로그인한 사용자는 숙박숙박 토큰으로 계속 이용 |
-| 카카오 로컬 API | 고른 주소의 좌표·법정동 코드 조회 | 서버 → 카카오 (REST 키는 서버에만) | 글쓰기 `완료` 비활성, 재시도 안내 |
+| Google 학교 계정 로그인 | 가입·로그인 (Google 계정 ID(sub)와 학교 이메일만 받음) | 서버 → Google | 새 로그인만 안내 문구. 이미 로그인한 사용자는 숙박숙박 토큰으로 계속 이용 |
+| 카카오 로컬 API | 고른 주소의 좌표·법정동 코드 조회 | 서버 → Google (REST 키는 서버에만) | 글쓰기 `완료` 비활성, 재시도 안내 |
 | 우편번호 검색 화면 | 주소 검색·선택 UI (키 불필요) | 앱 화면에 삽입 | 재시도 안내 |
-| 카카오 지도 SDK | 상세 대략 위치 지도 (원 + 숙대 위치) | 앱 화면 → 카카오 | 지도 대신 동네 이름·숙대 기준 위치 텍스트 |
+| 카카오 지도 SDK | 상세 대략 위치 지도 (원 + 숙대 위치) | 앱 화면 → Google | 지도 대신 동네 이름·숙대 기준 위치 텍스트 |
 | 메일 발송 API | 학교 메일 인증번호, 재인증·만료·제재 안내 | 서버 → 메일 서비스 | "메일을 보내지 못했어요" 안내 |
 | FCM | 웹 푸시 (서비스 워커가 받음. iOS는 16.4 이상 + 홈 화면 추가 시) | 서버 → FCM → 브라우저 | 인앱 알림 목록에는 항상 남김 |
 | OCR API | 채팅 사진 속 계좌번호 검사 | 서버 → OCR | 사진은 보내고 "송금 요구" 신고로 보완 (초안) |
@@ -220,7 +222,7 @@ Next.js 애플리케이션 내부 모듈 구성이다. 화면(Presentation) → 
 graph TB
     subgraph "Presentation (src/app)"
         PAGES["(main) 화면<br/>홈·상세·글쓰기·찜·채팅·마이"]
-        AUTHP["(auth) 화면<br/>카카오 시작·학교 메일 인증"]
+        AUTHP["(auth) 화면<br/>Google 시작·학교 메일 인증"]
         ADMINP["admin 화면<br/>인증·신고 대기열·제재"]
         UI["components/ui<br/>DESIGN.md 컴포넌트"]
     end
@@ -230,7 +232,7 @@ graph TB
     end
 
     subgraph "Domain Services (src/server/modules)"
-        AUTH["auth<br/>카카오 OAuth·토큰·세션"]
+        AUTH["auth<br/>Google OAuth·토큰·세션"]
         VER["verification<br/>학교 메일 인증·재인증"]
         POL["policy<br/>인증 단계별 권한 (FR-004)"]
         POST["posts<br/>판매·구함·가격 표기·위치·상태"]
@@ -248,7 +250,7 @@ graph TB
     subgraph "Infrastructure (src/server/infra)"
         DB["db<br/>Supabase 서버 클라이언트"]
         STG["storage"]
-        KAK["kakao<br/>OAuth·로컬 API"]
+        KAK["google<br/>OAuth·로컬 API"]
         MAILC["mail"]
         PUSHC["push (FCM)"]
         OCRC["ocr"]
@@ -294,7 +296,7 @@ graph TB
 
 | 모듈 | 책임 | 관련 FR | 핵심 규칙 |
 |------|------|---------|-----------|
-| `auth` | 카카오 인가 코드 교환, 회원 조회·가입, Access/Refresh 토큰 발급·로테이션, 로그아웃, 탈퇴(카카오 연결 끊기) | FR-001, FR-002 | 카카오 토큰 저장 안 함 |
+| `auth` | Google 인가 코드 교환, 회원 조회·가입, Access/Refresh 토큰 발급·로테이션, 로그아웃, 탈퇴(Google 연결 끊기) | FR-001, FR-002 | Google 토큰 저장 안 함 |
 | `verification` | 학교 메일 인증번호 발송·확인·잠금(성공 시 바로 정회원), 학기 재인증 일정 | FR-001, FR-005 | 상태 전이는 이 모듈만 |
 | `policy` | 사용자 상태 → 허용 동작 판단, 403 응답에 `requiredLevel` | FR-004 | 화면·API 공통 권한 표 하나 |
 | `posts` | 판매·구함 CRUD, 분류별 검증, 가격 계산·표기 문자열, 위치(동네·숙대 기준 위치·표시 중심), 거래 상태, 한도, 임시 저장, 조회 수 | FR-006~013, FR-024 | 주소·좌표는 응답에 넣지 않음 |
@@ -409,13 +411,13 @@ graph TB
 |-----------|------|-------------|
 | React Native (Expo) | 앱 | 품질은 가장 좋지만 화면 코드가 Next.js와 따로 생겨 두 벌이 되고, 앱 스토어 계정 비용·심사가 필요하다. 수업 일정·1인 개발에 부담 (ADR-001 대안) |
 | Capacitor 앱 포장 | 앱 | 지금은 보류. 앱 스토어 비용(Apple 연간, Google 1회)과 심사가 필요하다. iOS 웹 푸시 도달률이 낮으면 나중에 검토 (ADR-001) |
-| Supabase Auth의 카카오 로그인 | 인증 | 카카오에서 이메일·프로필 동의 항목을 요구하는 구성이 기본이라 "카카오 회원번호만 받는다"(FR-001-2) 원칙과 맞추기 어렵고, 인증 단계(UNVERIFIED~MEMBER) 판단을 우리 DB가 해야 한다. 자체 토큰 발급으로 대체 (ADR-003) |
+| Supabase Auth의 Google 학교 계정 로그인 | 인증 | Google에서 이메일·프로필 동의 항목을 요구하는 구성이 기본이라 "Google 계정 ID(sub)만 받는다"(FR-001-2) 원칙과 맞추기 어렵고, 인증 단계(UNVERIFIED~MEMBER) 판단을 우리 DB가 해야 한다. 자체 토큰 발급으로 대체 (ADR-003) |
 | Socket.IO 자체 서버 | 채팅 | Vercel 함수는 장시간 연결을 유지할 수 없어 별도 서버가 필요하다. Supabase Realtime으로 대체 (ADR-004) |
 | Elasticsearch / OpenSearch | 검색 | 데이터가 작아 과하다. `pg_trgm`으로 충분 |
 | Redis (Upstash) | 캐시·요청 제한 | 외부 서비스·키가 하나 더 늘어난다. MVP는 DB 카운터로 충분 |
 | AWS (ECS·RDS·S3) | 인프라 | 설정·비용·운영 부담이 크다 |
 | 행정안전부 도로명주소 API | 주소 | 좌표 변환에 별도 API가 필요하다. 카카오 로컬 API 하나로 좌표·법정동을 함께 받는다 |
-| 네이버 지도 | 지도 | 카카오 로그인·로컬 API와 같은 개발자 계정으로 관리하려고 카카오 지도 선택. 기능상 차이는 없음 |
+| 네이버 지도 | 지도 | Google 학교 계정 로그인·로컬 API와 같은 개발자 계정으로 관리하려고 카카오 지도 선택. 기능상 차이는 없음 |
 
 ---
 
@@ -469,7 +471,7 @@ graph TB
 | 항목 | Local | Preview | Production |
 |------|-------|---------|------------|
 | DB | 로컬 Docker (seed 가짜 데이터) | Supabase 개발 프로젝트 | Supabase 운영 프로젝트 |
-| 카카오 앱 | 개발용 카카오 앱 (Redirect URI `localhost`) | 개발용 카카오 앱 (Preview 도메인 등록) | 운영용 카카오 앱 |
+| Google 앱 | 개발용 Google 앱 (Redirect URI `localhost`) | 개발용 Google 앱 (Preview 도메인 등록) | 운영용 Google 앱 |
 | 메일 | 콘솔 출력 (실제 발송 안 함) | 테스트 수신 주소로만 | 실제 발송 |
 | 푸시 | 끔 | 개발용 Firebase 프로젝트 | 운영 Firebase 프로젝트 |
 | OCR | 가짜 응답 (테스트 이미지 규칙) | 실제 API (사용량 제한) | 실제 API |
@@ -522,7 +524,7 @@ CI 안의 프로덕션 빌드는 Vercel이 맡는다. 에이전트 세션에서�
 |------|------|
 | IaC 도구 | 해당 없음 (Terraform 미사용). 관리형 서비스 2개(Vercel, Supabase)라 대시보드 설정 + 저장소 설정 파일로 충분 |
 | 코드로 관리하는 것 | `supabase/config.toml`, `supabase/migrations/*.sql`(스키마·RLS·pg_cron), `vercel.json`(리전·헤더), `public/manifest.webmanifest`, `.github/workflows/*.yml` |
-| 대시보드에서만 관리하는 것 | 환경 변수 값(비밀), 도메인, 카카오·Firebase·OCR 콘솔 설정 |
+| 대시보드에서만 관리하는 것 | 환경 변수 값(비밀), 도메인, Google·Firebase·OCR 콘솔 설정 |
 
 #### IaC 디렉토리 구조
 
@@ -538,7 +540,7 @@ sookbak-sookbak/
 ├── src/
 │   ├── app/                   # 화면 + API (App Router)
 │   │   ├── (main)/            # 홈·상세·글쓰기·찜·채팅·마이
-│   │   ├── (auth)/            # 카카오 시작·학교 메일 인증
+│   │   ├── (auth)/            # Google 시작·학교 메일 인증
 │   │   ├── admin/             # 관리자 화면
 │   │   └── api/
 │   │       ├── v1/            # 공개 REST API
@@ -557,7 +559,7 @@ sookbak-sookbak/
 
 ### 4.5 비밀 정보(API 키) 관리
 
-사용자 요청(2026-11-26): "깃허브에 API 안 올라가게 주의". 카카오·Supabase·Firebase·메일·OCR 키와 서명 키가 저장소에 올라가지 않도록 다음 규칙을 따른다 (NFR-005 비밀 정보).
+사용자 요청(2026-11-26): "깃허브에 API 안 올라가게 주의". Google·Supabase·Firebase·메일·OCR 키와 서명 키가 저장소에 올라가지 않도록 다음 규칙을 따른다 (NFR-005 비밀 정보).
 
 #### 규칙
 
@@ -567,31 +569,30 @@ sookbak-sookbak/
 | S-2 | 로컬 값은 `.env.local`에 둔다. `.gitignore`가 `.env`, `.env.*`를 무시하고 `.env.example`만 예외로 허용한다 |
 | S-3 | `.env.example`에는 변수 이름과 설명만 쓰고 값은 비워 둔다 |
 | S-4 | 배포 환경 값은 Vercel 환경 변수(Preview / Production 분리), DB 마이그레이션 작업 값은 GitHub Actions Secrets에만 넣는다 |
-| S-5 | `NEXT_PUBLIC_` 접두사는 브라우저에 그대로 노출되므로 **원래 공개용인 값**(Supabase URL·anon 키, 카카오 JavaScript 키)에만 쓴다. 공개용 키도 콘솔에서 허용 도메인을 제한한다 |
-| S-6 | 서버 전용 키(서비스 키, JWT 비밀키, 카카오 REST·Admin 키, Firebase 비공개 키, 메일·OCR 키)는 `src/server/**`에서만 읽고, 이 폴더에는 `import "server-only"`를 넣어 화면 코드에 섞이면 빌드가 실패하게 한다 |
+| S-5 | `NEXT_PUBLIC_` 접두사는 브라우저에 그대로 노출되므로 **원래 공개용인 값**(Supabase URL·anon 키, Google JavaScript 키)에만 쓴다. 공개용 키도 콘솔에서 허용 도메인을 제한한다 |
+| S-6 | 서버 전용 키(서비스 키, JWT 비밀키, Google REST·Admin 키, Firebase 비공개 키, 메일·OCR 키)는 `src/server/**`에서만 읽고, 이 폴더에는 `import "server-only"`를 넣어 화면 코드에 섞이면 빌드가 실패하게 한다 |
 | S-7 | CI에서 gitleaks로 커밋에 비밀값이 있는지 검사하고, GitHub 저장소 설정에서 Secret scanning과 Push protection을 켠다 |
 | S-8 | 키가 실수로 커밋되면 커밋을 지우는 것만으로는 부족하다. 즉시 해당 콘솔에서 키를 폐기·재발급하고, 그다음 기록을 정리한다 |
 | S-9 | 로그·오류 추적(Sentry)에 토큰·인증번호·키가 찍히지 않도록 마스킹한다 (NFR-006) |
-| S-10 | 개발용·운영용 키를 분리한다 (카카오 앱, Firebase 프로젝트, Supabase 프로젝트 각각 2개) |
+| S-10 | 개발용·운영용 키를 분리한다 (Google 앱, Firebase 프로젝트, Supabase 프로젝트 각각 2개) |
 
 #### 환경 변수 목록 (`.env.example`)
 
 | 변수 | 공개 여부 | 용도 |
 |------|----------|------|
-| `NEXT_PUBLIC_APP_URL` | 공개 | 앱 기본 주소 (카카오 Redirect URI 조합) |
+| `NEXT_PUBLIC_APP_URL` | 공개 | 앱 기본 주소 (Google Redirect URI 조합) |
 | `NEXT_PUBLIC_SUPABASE_URL` | 공개 | Supabase 프로젝트 주소 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 공개 | Realtime 연결용. RLS로 보호되며 단독으로 데이터 접근 불가 |
 | `SUPABASE_SERVICE_ROLE_KEY` | **서버 전용** | 서버 DB·저장소 접근 (RLS 우회 권한) |
 | `SUPABASE_JWT_SECRET` | **서버 전용** | Access Token 서명 (ADR-003) |
-| `KAKAO_REST_API_KEY` | **서버 전용** | 카카오 OAuth 토큰 교환, 로컬 API |
-| `KAKAO_CLIENT_SECRET` | **서버 전용** | 카카오 OAuth Client Secret |
-| `KAKAO_ADMIN_KEY` | **서버 전용** | 탈퇴 시 연결 끊기 (카카오 토큰을 저장하지 않으므로) |
+| `GOOGLE_CLIENT_ID` | **서버 전용** | Google OAuth 토큰 교환, 로컬 API |
+| `GOOGLE_CLIENT_SECRET` | **서버 전용** | Google OAuth Client Secret |
 | `NEXT_PUBLIC_KAKAO_JS_KEY` | 공개 (도메인 제한) | 카카오 지도 SDK |
 | `RESEND_API_KEY`, `MAIL_FROM` | **서버 전용** | 메일 발송 |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | **서버 전용** | FCM 발송 |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `…_PROJECT_ID`, `…_MESSAGING_SENDER_ID`, `…_APP_ID`, `…_VAPID_KEY` | 공개 가능 | 웹 푸시 토큰 발급 (화면·서비스 워커). 공개 값이지만 저장소에는 올리지 않고 환경 변수로 넣는다 |
 | `GOOGLE_VISION_API_KEY` | **서버 전용** | OCR |
-| `IDENTIFIER_HASH_SECRET` | **서버 전용** | 학교 이메일·카카오 회원번호 HMAC (DB 설계서 `banned_identifiers`) |
+| `IDENTIFIER_HASH_SECRET` | **서버 전용** | 학교 이메일·Google 계정 ID(sub) HMAC (DB 설계서 `banned_identifiers`) |
 | `EMAIL_CODE_HASH_SECRET` | **서버 전용** | 인증번호 HMAC |
 | `CRON_SECRET` | **서버 전용** | 내부 작업 API 호출 확인 |
 | `SENTRY_DSN` | 공개 | 오류 추적 (DSN은 공개 가능) |
@@ -634,7 +635,7 @@ sookbak-sookbak/
 |----------|------|------|--------|--------------|
 | ADR-001 | 앱 구현 방식: Next.js 모바일 웹앱(PWA), 앱 포장은 나중에 | **승인됨 (이유나, DEC-010)** | 2026-11-26 | NFR-010, NFR-003, FR-021 |
 | ADR-002 | 백엔드: Next.js Route Handlers + Supabase | 제안됨 | 2026-11-26 | NFR-002, NFR-008, SRS 7.3 |
-| ADR-003 | 인증: 카카오 OAuth + 숙박숙박 자체 토큰 (Supabase Auth 미사용) | 제안됨 | 2026-11-26 | FR-001, FR-002, NFR-004 |
+| ADR-003 | 인증: Google OAuth + 숙박숙박 자체 토큰 (Supabase Auth 미사용) | 제안됨 | 2026-11-26 | FR-001, FR-002, NFR-004 |
 | ADR-004 | 실시간 채팅: 전송은 API, 수신은 Supabase Realtime 구독 | 제안됨 | 2026-11-26 | FR-015, NFR-001, NFR-003 |
 | ADR-005 | 정확한 위치를 별도 비공개 테이블에 저장하고 표시 중심만 공개 | 제안됨 | 2026-11-26 | FR-010, AC-010-1·3 |
 | ADR-006 | 알림: DB 아웃박스 + pg_cron 매분 발송 | 제안됨 | 2026-11-26 | FR-020, FR-021, NFR-001 |
@@ -689,7 +690,7 @@ Next.js(App Router)로 모바일 우선 웹앱을 만들고 PWA(홈 화면 추�
 
 **결과**: (+) 배포 2곳(Vercel, Supabase)만 관리. (−) Vercel 함수 실행 시간 제한(무료 10초, 초안) 안에 사진 처리·OCR을 끝내야 한다 → 사진은 1장씩 업로드 요청을 나눈다. (후속) 운영 Supabase Pro 플랜 전환 여부(DB-Q3).
 
-#### ADR-003: 인증 — 카카오 OAuth + 숙박숙박 자체 토큰
+#### ADR-003: 인증 — Google OAuth + 숙박숙박 자체 토큰
 
 | 항목 | 내용 |
 |------|------|
@@ -697,18 +698,18 @@ Next.js(App Router)로 모바일 우선 웹앱을 만들고 PWA(홈 화면 추�
 | **결정일** | 2026-11-26 |
 | **결정자** | 이유나 / Claude |
 
-**컨텍스트**: 로그인은 카카오(DEC-009 확정). 카카오에서는 회원번호만 받고, 카카오 토큰은 저장하지 않으며, 로그인 유지는 숙박숙박 토큰으로 한다(FR-002, NFR-004). 인증 단계(학교 메일 인증 여부, 재인증 기한)는 우리 DB가 판단한다.
+**컨텍스트**: 로그인은 Google(DEC-009 확정). Google에서는 회원번호만 받고, Google 토큰은 저장하지 않으며, 로그인 유지는 숙박숙박 토큰으로 한다(FR-002, NFR-004). 인증 단계(학교 메일 인증 여부, 재인증 기한)는 우리 DB가 판단한다.
 
 **결정**:
-1. 앱이 카카오 인가 화면으로 보내고(state 값 포함), 돌아온 인가 코드를 `POST /api/v1/auth/kakao`로 서버에 보낸다.
-2. 서버가 카카오에 토큰을 교환하고 `/v2/user/me`로 회원번호만 확인한 뒤 카카오 토큰은 버린다.
+1. 앱이 Google 인가 화면으로 보내고(state 값 포함), 돌아온 인가 코드를 `POST /api/v1/auth/google`로 서버에 보낸다.
+2. 서버가 Google에 토큰을 교환하고 `/v2/user/me`로 회원번호만 확인한 뒤 Google 토큰은 버린다.
 3. 서버가 Access Token(JWT, 1시간, HS256, Supabase JWT 비밀키로 서명, `sub` = 회원 ID, `role` = `authenticated`)과 Refresh Token(무작위 256비트, DB에는 해시만, 마지막 이용 + 30일, 쓸 때마다 교체)을 발급한다.
 4. Refresh Token은 HttpOnly·Secure·SameSite=Lax 쿠키(`/api/v1/auth` 경로 한정)로 내려 화면 코드가 읽을 수 없게 한다. Access Token은 메모리에만 둔다.
 5. 인증 단계·정지 여부는 토큰에 의존하지 않고 요청마다 DB의 현재 `users.status`로 판단한다 (승인·정지가 즉시 반영되도록).
 
-**근거**: Supabase Auth의 카카오 연동은 이메일 동의 항목 요구 등 "회원번호만" 원칙과 맞추기 어렵다. Access Token을 Supabase JWT 비밀키로 서명하면 같은 토큰으로 Realtime 구독 시 RLS(`auth.uid()`)가 동작한다.
+**근거**: Supabase Auth의 Google 연동은 이메일 동의 항목 요구 등 "회원번호만" 원칙과 맞추기 어렵다. Access Token을 Supabase JWT 비밀키로 서명하면 같은 토큰으로 Realtime 구독 시 RLS(`auth.uid()`)가 동작한다.
 
-**결과**: (+) 비밀번호 없음(AC-002-2), 카카오 정보 최소 수집. (−) 토큰 로테이션·탈취 감지(같은 계열 재사용 시 전부 폐기)를 직접 구현해야 한다. (후속) Supabase가 비대칭 서명 키로 바꾸면 서명 방식을 맞춘다.
+**결과**: (+) 비밀번호 없음(AC-002-2), Google 정보 최소 수집. (−) 토큰 로테이션·탈취 감지(같은 계열 재사용 시 전부 폐기)를 직접 구현해야 한다. (후속) Supabase가 비대칭 서명 키로 바꾸면 서명 방식을 맞춘다.
 
 #### ADR-004: 실시간 채팅 — 전송은 API, 수신은 Realtime 구독
 
@@ -775,19 +776,19 @@ Next.js(App Router)로 모바일 우선 웹앱을 만들고 PWA(홈 화면 추�
 sequenceDiagram
     actor U as 사용자
     participant A as 웹앱
-    participant K as 카카오
+    participant K as Google
     participant S as 숙박숙박 API
     participant D as DB
 
-    U->>A: 카카오로 시작하기
+    U->>A: Google 학교 계정으로 시작하기
     A->>K: 인가 요청 (client_id, redirect_uri, state)
     K-->>A: redirect_uri?code=...&state=...
-    A->>S: POST /api/v1/auth/kakao {code, state}
+    A->>S: POST /api/v1/auth/google {code, state}
     S->>K: 토큰 교환 (REST 키·Client Secret, 서버 전용)
-    K-->>S: 카카오 access token
+    K-->>S: Google access token
     S->>K: GET /v2/user/me (회원번호만 사용)
-    S->>S: 카카오 토큰 폐기
-    S->>D: kakao_id로 회원 조회 / 재가입 제한 확인
+    S->>S: Google 토큰 폐기
+    S->>D: google_sub로 회원 조회 / 재가입 제한 확인
     alt 기존 회원 (정상)
         S->>D: 세션 생성 (Refresh 해시)
         S-->>A: Access Token + Refresh 쿠키 + 사용자 정보
@@ -802,7 +803,7 @@ sequenceDiagram
 | 계층 | 위협 | 대응 |
 |------|------|------|
 | 전송 | 도청 | HTTPS·WSS(TLS 1.2+), HSTS |
-| 인증 | OAuth 위변조·CSRF | state 검증, 서버에서 카카오 확인, Refresh 쿠키 SameSite=Lax + 경로 한정 + `X-Requested-With` 헤더 확인 |
+| 인증 | OAuth 위변조·CSRF | state 검증, 서버에서 Google 확인, Refresh 쿠키 SameSite=Lax + 경로 한정 + `X-Requested-With` 헤더 확인 |
 | 토큰 탈취 | Refresh 재사용 | 로테이션 + 계열 재사용 감지 시 계열 전체 폐기, Access 1시간 |
 | 인가 | 권한 우회 (직접 API 호출) | 모든 Route Handler 첫 줄에서 `policy.require(level)` (AC-004-4) |
 | 데이터 노출 | 주소·이메일 유출 | 응답 DTO 분리, 위치 비공개 테이블, 식별자 해시 |
@@ -811,7 +812,7 @@ sequenceDiagram
 | 남용 | 인증번호 폭탄·도배 | 요청 제한 (API 설계서 7장), 인증번호 60초·5회 잠금 |
 | 관리자 | 권한 상승 | `role = 'ADMIN'`은 DB에서만 지정, `/admin`·`/api/v1/admin` 이중 확인, 모든 작업 감사 로그 |
 | 비밀 정보 | 키 유출 | 4.5 |
-| 보안 헤더 | 클릭재킹 등 | CSP(카카오·Supabase 도메인만 허용), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` |
+| 보안 헤더 | 클릭재킹 등 | CSP(Google·Supabase 도메인만 허용), `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` |
 
 #### 보안 계층별 대응
 
@@ -829,7 +830,7 @@ sequenceDiagram
 | 전송 | TLS 1.2 이상 |
 | 저장 (DB·파일) | Supabase 기본 디스크 암호화 (AES-256) |
 | Refresh Token·인증번호 | SHA-256 / HMAC 해시만 저장 |
-| 차단용 식별자 (카카오 회원번호·학교 메일) | HMAC-SHA256 (`IDENTIFIER_HASH_SECRET`) |
+| 차단용 식별자 (Google 계정 ID(sub)·학교 메일) | HMAC-SHA256 (`IDENTIFIER_HASH_SECRET`) |
 
 ### 6.3 확장성 (Scalability)
 
@@ -955,7 +956,7 @@ sequenceDiagram
 | `MemberVerified` | 학교 메일 인증·재인증 성공 | 상태 전이(`MEMBER`), 다음 재인증일 갱신, 권한 제한이었으면 비공개 글 재공개 |
 | `ReportThresholdReached` | 신고 3건 | 글 숨김, 작성자 알림, 관리자 대기열 맨 위 |
 | `UserSanctioned` | 정지·영구 정지 | 세션 폐기, 글 비공개·숨김, 관심 조건 알림 중지, 영구 정지 시 식별자 차단 등록 |
-| `UserWithdrew` | 탈퇴 | 카카오 연결 끊기, 세션 폐기, 글 숨김, 식별자 30일 차단 |
+| `UserWithdrew` | 탈퇴 | Google 연결 끊기, 세션 폐기, 글 숨김, 식별자 30일 차단 |
 
 ---
 
@@ -970,7 +971,7 @@ sequenceDiagram
 | 컴포넌트 | 2.5 | Next.js 내부 도메인 모듈 |
 | 배포 | 4.1 | GitHub → Vercel·Supabase |
 | CI/CD | 4.3 | PR 검사와 배포 단계 |
-| 인증 시퀀스 | 6.2 | 카카오 OAuth + 자체 토큰 |
+| 인증 시퀀스 | 6.2 | Google OAuth + 자체 토큰 |
 
 ### B. 기술 스택 요약
 
@@ -979,7 +980,7 @@ sequenceDiagram
 | 앱 | Next.js 15 (App Router) 모바일 웹앱(PWA, 서비스 워커·웹 푸시), Tailwind CSS(DESIGN.md 토큰), TanStack Query, React Hook Form + Zod |
 | API | Next.js Route Handlers (Node.js 20, Vercel 서울), Zod, jose, sharp |
 | 데이터 | Supabase PostgreSQL 15 (서울), Storage, Realtime, pg_cron |
-| 외부 연동 | 카카오 로그인·로컬 API·지도 SDK, 우편번호 검색 화면, FCM 웹 푸시, Resend(초안), Google Cloud Vision OCR(초안) |
+| 외부 연동 | Google 학교 계정 로그인·로컬 API·지도 SDK, 우편번호 검색 화면, FCM 웹 푸시, Resend(초안), Google Cloud Vision OCR(초안) |
 | 운영 | GitHub Actions(lint·test·gitleaks), Vercel, Sentry, 업타임 모니터 |
 
 ### C. 요구사항 대응 요약 (NFR → 설계)
@@ -1005,7 +1006,7 @@ sequenceDiagram
 | DEC-010 | 앱 구현 방식 (ADR-001) | 이유나 | 결정됨: Next.js 웹앱(PWA). 웹 먼저 출시, 데스크톱 정식 지원(2026-12-07). 앱 포장은 나중에 검토 |
 | SAD-Q1 | 서비스 도메인 | 이유나 | 출시 전 결정 |
 | SAD-Q2 | 메일 발송 서비스가 `@sookmyung.ac.kr`로 잘 도착하는지 (DEP-001) | 구현 초기 | 실제 학교 메일로 시험. 스팸함으로 가면 발신 도메인 인증(SPF·DKIM) 설정 |
-| SAD-Q3 | 홈 화면 추가 PWA에서 카카오 로그인 후 앱으로 잘 돌아오는지 (iOS 독립 실행 모드) | 상세 설계 | 실제 기기로 시험. 안 되면 로그인만 브라우저 창에서 진행 |
+| SAD-Q3 | 홈 화면 추가 PWA에서 Google 학교 계정 로그인 후 앱으로 잘 돌아오는지 (iOS 독립 실행 모드) | 상세 설계 | 실제 기기로 시험. 안 되면 로그인만 브라우저 창에서 진행 |
 | SAD-Q4 | OCR 업체·비용 | 구현 초기 | Google Cloud Vision 무료 구간으로 시작 |
 | DB-Q3 | 운영 Supabase Pro 플랜 (백업) | 이유나 | 실제 사용자 받기 전 전환 |
 
