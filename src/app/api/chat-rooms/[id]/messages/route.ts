@@ -13,7 +13,7 @@ async function room(ctx: Ctx, need: "browse" | "member") {
   return { ...g, room: r };
 }
 
-// after=시각(ms) 이후 메시지만 (폴링·재연결 동기화). 나중에 Supabase Realtime 구독으로 바꿀 수 있다 (ADR-004)
+// after=시각(ms) 이후 메시지만 (폴링·재연결 동기화). 나중에 Durable Objects(WebSocket)로 바꿀 수 있다
 export const GET = handle(async (req: Request, ctx: Ctx) => {
   const g = await room(ctx, "browse");
   if ("error" in g) return g.error;

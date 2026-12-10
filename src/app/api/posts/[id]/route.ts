@@ -14,7 +14,7 @@ export const GET = handle(async (_req: Request, { params }: Ctx) => {
   const mine = p?.authorId === g.user.id;
   if (!p || p.deleted || (!mine && !isListed(p, (await getUser(p.authorId)) ?? undefined, await blockedSet(g.user.id))))
     return fail(404, "NOT_FOUND", "글이 지워졌거나 볼 수 없어요");
-  if (!mine) await addView(p.id, p.views);
+  if (!mine) await addView(p.id);
   const body: Record<string, unknown> = { post: await toPublic(p, g.user.id) };
   if (p.type === "SALE" && mine) body.privateAddress = p.privateAddress; // 수정 화면용, 본인만
   return NextResponse.json(body);

@@ -18,12 +18,13 @@ export async function api<T = unknown>(path: string, init?: { method?: string; b
     body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
   });
-  const data = await res.json().catch(() => ({}));
+  // Workers 타입에서는 res.json()이 unknown이라 오류 응답 모양을 적어 둔다
+  const data = (await res.json().catch(() => ({}))) as { code?: string; message?: string; errors?: Record<string, string> };
   if (!res.ok) throw new ApiError(res.status, data.code ?? "ERROR", data.message ?? "잠시 후 다시 시도해 주세요", data.errors);
   return data as T;
 }
 
-/** 사진을 긴 변 1280px JPEG로 줄여 data URL로 만든다. 실제 연결 시 Supabase Storage 업로드로 바꾼다 */
+/** 사진을 긴 변 1280px JPEG로 줄여 data URL로 만든다. 서버가 받아서 R2에 올린다 */
 export function resizeImage(file: File, max = 1280): Promise<string> {
   return new Promise((resolve, reject) => {
     if (file.size > 10 * 1024 * 1024) return reject(new Error("사진은 한 장에 10MB 이하만 올릴 수 있어요"));

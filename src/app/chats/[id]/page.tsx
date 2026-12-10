@@ -51,7 +51,7 @@ function Room({ id }: { id: string }) {
     api<{ room: RoomSummary }>(`/chat-rooms/${id}`).then((r) => setRoom(r.room)).catch(() => setError("채팅방을 찾을 수 없어요"));
   }, [id]);
 
-  // 새 메시지: 2초마다 확인. 실제 연결 시 Supabase Realtime 구독으로 바꾼다 (SAD ADR-004)
+  // 새 메시지: 2초마다 확인. 나중에 Durable Objects(WebSocket)로 바꿀 수 있다
   const poll = useCallback(async () => {
     const r = await api<{ messages: ChatMessage[]; otherReadAt: number }>(`/chat-rooms/${id}/messages?after=${last.current}`).catch(() => null);
     if (!r) return;
